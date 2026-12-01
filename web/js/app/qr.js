@@ -1,6 +1,6 @@
-// QR code for the room link, drawn like v1: modules in the theme's text color on the box's
-// own surface, which doubles as the quiet zone. The canvas is rendered at device resolution
-// for whatever CSS size it has, so it stays sharp at any size.
+// QR code for the room link, drawn like v1: modules in the theme's --qr color (near-white in
+// dark mode for contrast) on the box's own surface, which doubles as the quiet zone. The canvas
+// is rendered at device resolution for whatever CSS size it has, so it stays sharp at any size.
 
 import { encode } from '../vendors/uqr.js';
 

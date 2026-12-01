@@ -36,6 +36,7 @@
   --input-border: #565c6e;
   --strong: #000000;
   --text: #212529;
+  --qr: var(--text);
   --muted: #687078;
   --nav: #000000;
   --url: #0b63e5;
@@ -69,6 +70,7 @@
     --input-border: #565c6e;
     --strong: #ffffff;
     --text: #adb5cc;
+    --qr: #e9ecef;
     --muted: #949ba4;
     --nav: #adb5cc;
     --url: #6ea8fe;
@@ -91,6 +93,7 @@
   --input-border: #565c6e;
   --strong: #ffffff;
   --text: #adb5cc;
+  --qr: #e9ecef;
   --muted: #949ba4;
   --nav: #adb5cc;
   --url: #6ea8fe;
@@ -222,12 +225,12 @@ textarea { resize: none; display: block; }
 .pill-btn.success { background: var(--success); }
 .pill-btn.success:hover { background: var(--success-hover); box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3); }
 .pill-btn.secondary { background: var(--surface-head); color: var(--text); border: 1px solid var(--border); }
-/* Open Color orange 9: orange without outshining the blue and green pills. White on it is
-   4.3:1, just under AA for body text. */
-.pill-btn.accent { background: #d9480f; }
-.pill-btn.accent:hover { background: #c23d0b; box-shadow: 0 4px 12px rgba(217, 72, 15, 0.35); }
+/* Muted terracotta: desaturated so it doesn't outshine the blue and green pills, while white
+   on it stays at 4.6:1, in line with them. */
+.pill-btn.accent { background: #c25326; }
+.pill-btn.accent:hover { background: #b84616; box-shadow: 0 4px 12px rgba(194, 83, 38, 0.35); }
 .pill-btn.accent .icon { width: 17px; height: 17px; }
-.pill-btn.accent .badge { background: #fff; color: #c23d0b; }
+.pill-btn.accent .badge { background: #fff; color: #b84616; }
 .badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: -8px; padding: 0 6px; border-radius: 11px; background: var(--danger); color: #fff; font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; }
 .pill-btn.secondary:hover { color: var(--strong); }
 
@@ -264,7 +267,7 @@ textarea { resize: none; display: block; }
 .share { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start; text-align: left; padding: 32px 28px 28px 32px; }
 .qr-box > summary { display: none; list-style: none; cursor: pointer; }
 .qr-box > summary::-webkit-details-marker { display: none; }
-.qr-box canvas { display: block; width: 185px; height: 185px; color: var(--text); }
+.qr-box canvas { display: block; width: 185px; height: 185px; color: var(--qr); }
 .share-main { display: grid; gap: 15px; min-width: 0; }
 
 .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
