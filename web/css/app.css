@@ -48,6 +48,7 @@
   --danger: #dc3545;
   --danger-text: #c82333;
   --brand: #fc912d;
+  --brand-icon: #d9681a;
   --star: #ffa651;
   --warn-bg: #fff3cd;
   --warn-text: #664d03;
@@ -74,6 +75,7 @@
     --muted: #949ba4;
     --nav: #adb5cc;
     --url: #6ea8fe;
+    --brand-icon: #fc912d;
     --success-text: #3ec486;
     --danger-text: #ef8a94;
     --warn-bg: #332701;
@@ -97,6 +99,7 @@
   --muted: #949ba4;
   --nav: #adb5cc;
   --url: #6ea8fe;
+  --brand-icon: #fc912d;
   --success-text: #3ec486;
   --danger-text: #ef8a94;
   --warn-bg: #332701;
@@ -216,7 +219,7 @@ textarea { resize: none; display: block; }
 .addon:hover { background: var(--surface-head); color: var(--strong); }
 .addon .icon { width: 17px; height: 17px; }
 
-.pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px 0 20px; border: 0; border-radius: 100px; font: 500 1.05rem/1 var(--font); color: #fff; cursor: pointer; text-decoration: none; transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+.pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px 0 20px; border: 0; border-radius: 100px; font: 500 1.0rem/1 var(--font); color: #fff; cursor: pointer; text-decoration: none; transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 .pill-btn:hover { text-decoration: none; transform: translateY(-1px); }
 .pill-btn .icon { width: 15px; height: 15px; }
 .pill-btn .icon.big { width: 26px; height: 26px; margin-right: -4px; }
@@ -298,10 +301,10 @@ textarea { resize: none; display: block; }
 .hint { margin-top: 0; font-size: 13px; color: var(--muted); text-wrap: pretty; }
 /* The maker's CLI, in the one slot the page already spends on a sentence. Same size and
    weight as the hint it replaces, so it adds no line, no scroll and no new visual weight.
-   Only the product name is underlined: the sentence itself is not the message. */
-.hint-link { color: var(--muted); }
+   The sentence reads at body-text contrast; only the product name carries the link colour. */
+.hint-link { color: var(--text); }
 .hint-link-name { font-weight: 600; color: var(--url); }
-.hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand); vertical-align: -2px; }
+.hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand-icon); vertical-align: -2px; stroke: currentColor; stroke-width: 0.4; }
 
 /* ---- Cards (v1 Bootstrap cards: centered header, action on the right) -------------- */
 
@@ -319,7 +322,7 @@ textarea { resize: none; display: block; }
 .list > li { padding: 12px 18px; font-size: 14px; color: var(--text); border-top: 1px solid var(--border); transition: background-color 0.15s ease; }
 .list > li:first-child { border-top: 0; }
 .list > li:hover { background: var(--surface-head); }
-.list-empty { padding: 14px 18px; text-align: center; color: var(--text); }
+.list-empty { padding: 14px 18px; text-align: center; color: var(--text); font-size: 14px; }
 
 /* People: centered rows like v1 (star = host, bolt = connected). */
 .person { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }

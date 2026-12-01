@@ -410,10 +410,21 @@ export class View {
     const canvas = $('qr');
     let size = 185;
     if (this.#wide.matches) {
+      const actions = document.querySelector('.send-actions');
       const top = document.querySelector('.status-row').getBoundingClientRect().top;
-      const bottom = document.querySelector('.send-actions').getBoundingClientRect().bottom;
+      const bottom = actions.getBoundingClientRect().bottom;
       if (bottom <= top) return; // not laid out yet
       size = Math.round(Math.min(260, Math.max(150, bottom - top)));
+      // This canvas sizes its own column, so a big QR wraps the button row, which makes the
+      // card taller and asks for a bigger QR. Cap it so the row stays on one line.
+      const pills = [...actions.children].filter((el) => el.offsetWidth > 0);
+      if (pills.length) {
+        const gap = parseFloat(getComputedStyle(actions).columnGap) || 0;
+        const need = pills.reduce((sum, el) => sum + el.offsetWidth, 0) + gap * (pills.length - 1);
+        const room = document.querySelector('#qr-box').offsetWidth
+          + document.querySelector('.share-main').offsetWidth - need;
+        if (room >= 150) size = Math.min(size, Math.round(room));
+      }
     }
     if (Math.abs(canvas.clientWidth - size) < 2 && canvas.style.width) return;
     canvas.style.width = canvas.style.height = `${size}px`;
@@ -834,6 +845,6 @@ export class View {
     const unread = room.texts.filter((t) => t.from !== room.me.id && !this.#seenTexts.has(t.id)).length;
     $('messages-badge').hidden = !unread;
     $('messages-badge').textContent = unread > 99 ? '99+' : String(unread);
-    $('messages-btn').setAttribute('aria-label', unread ? `Messages, ${unread} unread` : 'Messages');
+    $('messages-btn').setAttribute('aria-label', unread ? `Send messages, ${unread} unread` : 'Send messages');
   }
 }
