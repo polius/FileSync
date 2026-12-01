@@ -834,6 +834,6 @@ export class View {
     const unread = room.texts.filter((t) => t.from !== room.me.id && !this.#seenTexts.has(t.id)).length;
     $('messages-badge').hidden = !unread;
     $('messages-badge').textContent = unread > 99 ? '99+' : String(unread);
-    $('messages-btn').setAttribute('aria-label', unread ? `Messages, ${unread} unread` : 'Messages');
+    $('messages-btn').setAttribute('aria-label', unread ? `Send messages, ${unread} unread` : 'Send messages');
   }
 }
