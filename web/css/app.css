@@ -324,7 +324,7 @@ textarea { resize: none; display: block; }
 .list > li { padding: 12px 18px; font-size: 14px; color: var(--text); border-top: 1px solid var(--border); transition: background-color 0.15s ease; }
 .list > li:first-child { border-top: 0; }
 .list > li:hover { background: var(--surface-head); }
-.list-empty { padding: 14px 18px; text-align: center; color: var(--text); }
+.list-empty { padding: 14px 18px; text-align: center; color: var(--text); font-size: 14px; }
 
 /* People: centered rows like v1 (star = host, bolt = connected). */
 .person { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
