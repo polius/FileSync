@@ -298,8 +298,8 @@ textarea { resize: none; display: block; }
 .hint { margin-top: 0; font-size: 13px; color: var(--muted); text-wrap: pretty; }
 /* The maker's CLI, in the one slot the page already spends on a sentence. Same size and
    weight as the hint it replaces, so it adds no line, no scroll and no new visual weight.
-   Only the product name is underlined: the sentence itself is not the message. */
-.hint-link { color: var(--muted); }
+   The sentence reads at body-text contrast; only the product name carries the link colour. */
+.hint-link { color: var(--text); }
 .hint-link-name { font-weight: 600; color: var(--url); }
 .hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand); vertical-align: -2px; }
 
