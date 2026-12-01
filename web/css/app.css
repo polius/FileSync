@@ -394,7 +394,8 @@ textarea { resize: none; display: block; }
 .footer { padding: 28px 0 0; text-align: center; }
 .footer p { font-size: 13px; color: var(--muted); text-wrap: balance; }
 /* Inline with the text, so it stays beside the first word when the line wraps. */
-.footer .icon { width: 13px; height: 13px; margin-right: 7px; vertical-align: -1px; }
+/* Bootstrap's lock glyph is tall and narrow at this size; widen it into a normal padlock. */
+.footer .icon { width: 13px; height: 13px; margin-right: 9px; vertical-align: -1px; transform: scaleX(1.25); }
 
 .drop-overlay { position: fixed; inset: 0; z-index: 150; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(2px); display: grid; place-items: center; padding: 24px; }
 .drop-target { display: grid; justify-items: center; gap: 12px; padding: 48px 40px; border: 2px dashed var(--primary); border-radius: var(--radius); background: var(--surface); color: var(--url); font-weight: 600; font-size: 17px; text-align: center; box-shadow: var(--shadow-lg); }
