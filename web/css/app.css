@@ -36,6 +36,7 @@
   --input-border: #565c6e;
   --strong: #000000;
   --text: #212529;
+  --qr: var(--text);
   --muted: #687078;
   --nav: #000000;
   --url: #0b63e5;
@@ -69,6 +70,7 @@
     --input-border: #565c6e;
     --strong: #ffffff;
     --text: #adb5cc;
+    --qr: #e9ecef;
     --muted: #949ba4;
     --nav: #adb5cc;
     --url: #6ea8fe;
@@ -91,6 +93,7 @@
   --input-border: #565c6e;
   --strong: #ffffff;
   --text: #adb5cc;
+  --qr: #e9ecef;
   --muted: #949ba4;
   --nav: #adb5cc;
   --url: #6ea8fe;
@@ -152,7 +155,7 @@ button { font: inherit; color: inherit; }
 
 /* ---- Page and brand ---------------------------------------------------------------- */
 
-.page { width: 100%; max-width: 960px; margin: 0 auto; padding: 50px 24px 40px; }
+.page { width: 100%; max-width: 960px; margin: 0 auto; padding: 50px 24px 30px; }
 .hero { display: grid; justify-items: center; gap: 22px; text-align: center; margin-bottom: 27px; }
 .brand { display: inline-flex; align-items: center; gap: 24px; color: var(--strong); text-decoration: none; }
 .brand:hover { text-decoration: none; }
@@ -222,12 +225,12 @@ textarea { resize: none; display: block; }
 .pill-btn.success { background: var(--success); }
 .pill-btn.success:hover { background: var(--success-hover); box-shadow: 0 4px 12px rgba(25, 135, 84, 0.3); }
 .pill-btn.secondary { background: var(--surface-head); color: var(--text); border: 1px solid var(--border); }
-/* Open Color orange 9: orange without outshining the blue and green pills. White on it is
-   4.3:1, just under AA for body text. */
-.pill-btn.accent { background: #d9480f; }
-.pill-btn.accent:hover { background: #c23d0b; box-shadow: 0 4px 12px rgba(217, 72, 15, 0.35); }
+/* Muted terracotta: desaturated so it doesn't outshine the blue and green pills, while white
+   on it stays at 4.6:1, in line with them. */
+.pill-btn.accent { background: #c25326; }
+.pill-btn.accent:hover { background: #b84616; box-shadow: 0 4px 12px rgba(194, 83, 38, 0.35); }
 .pill-btn.accent .icon { width: 17px; height: 17px; }
-.pill-btn.accent .badge { background: #fff; color: #c23d0b; }
+.pill-btn.accent .badge { background: #fff; color: #b84616; }
 .badge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: -8px; padding: 0 6px; border-radius: 11px; background: var(--danger); color: #fff; font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; }
 .pill-btn.secondary:hover { color: var(--strong); }
 
@@ -257,14 +260,12 @@ textarea { resize: none; display: block; }
 .round-btn.muted-btn:hover { color: var(--strong); }
 .round-btn.muted-btn.delete:hover { color: var(--danger-text); }
 
-.inline-link { background: none; border: 0; padding: 0; color: var(--url); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: inherit; }
-
 /* ---- Share box -------------------------------------------------------------------- */
 
 .share { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 40px; align-items: start; text-align: left; padding: 32px 28px 28px 32px; }
 .qr-box > summary { display: none; list-style: none; cursor: pointer; }
 .qr-box > summary::-webkit-details-marker { display: none; }
-.qr-box canvas { display: block; width: 185px; height: 185px; color: var(--text); }
+.qr-box canvas { display: block; width: 185px; height: 185px; color: var(--qr); }
 .share-main { display: grid; gap: 15px; min-width: 0; }
 
 .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -282,9 +283,25 @@ textarea { resize: none; display: block; }
 
 .share-title { font-size: 17px; font-weight: 500; line-height: 1.5; color: var(--text); }
 .link-field { cursor: pointer; font-family: var(--mono) !important; color: var(--url) !important; padding-top: 12px !important; padding-bottom: 12px !important; text-overflow: ellipsis; }
+/* Send Files carries folders too: one primary action, with the folder picker as a
+   subordinate segment. Browsers cannot return files and folders from one dialog, so the
+   two inputs stay separate; only the presentation is merged. */
+.split { display: inline-flex; border-radius: 100px; }
+.split > .pill-btn { border-radius: 0; }
+.split > .pill-btn:first-child { border-radius: 100px 0 0 100px; padding-right: 20px; }
+.split > .pill-btn + .pill-btn { padding: 0 17px 0 14px; border-radius: 0 100px 100px 0; box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.28); }
+.split > .pill-btn + .pill-btn .icon { width: 18px; height: 18px; }
+.split:hover { box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3); }
+.split > .pill-btn:hover { transform: none; box-shadow: none; }
 .send-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 2px; }
 .label-short { display: none; }
-.hint { margin-top: -3px; font-size: 13px; color: var(--muted); }
+.hint { margin-top: 0; font-size: 13px; color: var(--muted); text-wrap: pretty; }
+/* The maker's CLI, in the one slot the page already spends on a sentence. Same size and
+   weight as the hint it replaces, so it adds no line, no scroll and no new visual weight.
+   Only the product name is underlined: the sentence itself is not the message. */
+.hint-link { color: var(--muted); }
+.hint-link-name { font-weight: 600; color: var(--url); }
+.hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand); vertical-align: -2px; }
 
 /* ---- Cards (v1 Bootstrap cards: centered header, action on the right) -------------- */
 
@@ -391,7 +408,8 @@ textarea { resize: none; display: block; }
 .footer { padding: 28px 0 0; text-align: center; }
 .footer p { font-size: 13px; color: var(--muted); text-wrap: balance; }
 /* Inline with the text, so it stays beside the first word when the line wraps. */
-.footer .icon { width: 13px; height: 13px; margin-right: 7px; vertical-align: -1px; }
+/* Bootstrap's lock glyph is tall and narrow at this size; widen it into a normal padlock. */
+.footer .icon { width: 13px; height: 13px; margin-right: 9px; vertical-align: -1px; transform: scaleX(1.25); }
 
 .drop-overlay { position: fixed; inset: 0; z-index: 150; background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(2px); display: grid; place-items: center; padding: 24px; }
 .drop-target { display: grid; justify-items: center; gap: 12px; padding: 48px 40px; border: 2px dashed var(--primary); border-radius: var(--radius); background: var(--surface); color: var(--url); font-weight: 600; font-size: 17px; text-align: center; box-shadow: var(--shadow-lg); }
@@ -444,6 +462,9 @@ textarea { resize: none; display: block; }
   .send-actions { gap: 8px; }
   .send-actions .pill-btn { position: relative; flex: 1 1 0; height: 46px; padding: 0 12px; font-size: 0.95rem; }
   .send-actions .pill-btn.primary { flex-basis: 100%; }
+  .send-actions .split { flex: 1 1 100%; }
+  .send-actions .split > .pill-btn:first-child { flex: 1 1 auto; }
+  .send-actions .split > .pill-btn + .pill-btn { flex: 0 0 auto; }
   /* The unread count moves to the corner, like an app icon's. */
   .send-actions .badge { position: absolute; top: -7px; right: -2px; min-width: 20px; height: 20px; margin: 0; padding: 0 5px; font-size: 11px; box-shadow: 0 0 0 2px var(--surface); }
   .send-actions .label-long { display: none; }
