@@ -415,11 +415,8 @@ export class View {
       const bottom = actions.getBoundingClientRect().bottom;
       if (bottom <= top) return; // not laid out yet
       size = Math.round(Math.min(260, Math.max(150, bottom - top)));
-      // The QR column is auto-sized by this canvas, so a big QR narrows the column the
-      // buttons live in until their row wraps — which makes the card taller, which asks for
-      // an even bigger QR. Left alone that loop never unwinds, so a window widened back to
-      // full size keeps the QR big and the buttons stacked. Cap the QR at the width that
-      // still leaves the buttons one line, whenever the card is wide enough for that.
+      // This canvas sizes its own column, so a big QR wraps the button row, which makes the
+      // card taller and asks for a bigger QR. Cap it so the row stays on one line.
       const pills = [...actions.children].filter((el) => el.offsetWidth > 0);
       if (pills.length) {
         const gap = parseFloat(getComputedStyle(actions).columnGap) || 0;

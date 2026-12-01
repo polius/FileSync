@@ -48,8 +48,6 @@
   --danger: #dc3545;
   --danger-text: #c82333;
   --brand: #fc912d;
-  /* The brand orange is 2.3:1 on white, which turns a hairline glyph into a ghost. Small
-     brand-coloured icons use a deeper step on light backgrounds and the brand itself on dark. */
   --brand-icon: #d9681a;
   --star: #ffa651;
   --warn-bg: #fff3cd;
