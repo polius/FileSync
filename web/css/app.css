@@ -221,7 +221,7 @@ textarea { resize: none; display: block; }
 .addon:hover { background: var(--surface-head); color: var(--strong); }
 .addon .icon { width: 17px; height: 17px; }
 
-.pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px 0 20px; border: 0; border-radius: 100px; font: 500 1.05rem/1 var(--font); color: #fff; cursor: pointer; text-decoration: none; transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
+.pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 24px 0 20px; border: 0; border-radius: 100px; font: 500 1.0rem/1 var(--font); color: #fff; cursor: pointer; text-decoration: none; transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease; }
 .pill-btn:hover { text-decoration: none; transform: translateY(-1px); }
 .pill-btn .icon { width: 15px; height: 15px; }
 .pill-btn .icon.big { width: 26px; height: 26px; margin-right: -4px; }
