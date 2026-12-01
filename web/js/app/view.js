@@ -410,10 +410,24 @@ export class View {
     const canvas = $('qr');
     let size = 185;
     if (this.#wide.matches) {
+      const actions = document.querySelector('.send-actions');
       const top = document.querySelector('.status-row').getBoundingClientRect().top;
-      const bottom = document.querySelector('.send-actions').getBoundingClientRect().bottom;
+      const bottom = actions.getBoundingClientRect().bottom;
       if (bottom <= top) return; // not laid out yet
       size = Math.round(Math.min(260, Math.max(150, bottom - top)));
+      // The QR column is auto-sized by this canvas, so a big QR narrows the column the
+      // buttons live in until their row wraps — which makes the card taller, which asks for
+      // an even bigger QR. Left alone that loop never unwinds, so a window widened back to
+      // full size keeps the QR big and the buttons stacked. Cap the QR at the width that
+      // still leaves the buttons one line, whenever the card is wide enough for that.
+      const pills = [...actions.children].filter((el) => el.offsetWidth > 0);
+      if (pills.length) {
+        const gap = parseFloat(getComputedStyle(actions).columnGap) || 0;
+        const need = pills.reduce((sum, el) => sum + el.offsetWidth, 0) + gap * (pills.length - 1);
+        const room = document.querySelector('#qr-box').offsetWidth
+          + document.querySelector('.share-main').offsetWidth - need;
+        if (room >= 150) size = Math.min(size, Math.round(room));
+      }
     }
     if (Math.abs(canvas.clientWidth - size) < 2 && canvas.style.width) return;
     canvas.style.width = canvas.style.height = `${size}px`;
