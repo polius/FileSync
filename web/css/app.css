@@ -48,6 +48,9 @@
   --danger: #dc3545;
   --danger-text: #c82333;
   --brand: #fc912d;
+  /* The brand orange is 2.3:1 on white, which turns a hairline glyph into a ghost. Small
+     brand-coloured icons use a deeper step on light backgrounds and the brand itself on dark. */
+  --brand-icon: #d9681a;
   --star: #ffa651;
   --warn-bg: #fff3cd;
   --warn-text: #664d03;
@@ -74,6 +77,7 @@
     --muted: #949ba4;
     --nav: #adb5cc;
     --url: #6ea8fe;
+    --brand-icon: #fc912d;
     --success-text: #3ec486;
     --danger-text: #ef8a94;
     --warn-bg: #332701;
@@ -97,6 +101,7 @@
   --muted: #949ba4;
   --nav: #adb5cc;
   --url: #6ea8fe;
+  --brand-icon: #fc912d;
   --success-text: #3ec486;
   --danger-text: #ef8a94;
   --warn-bg: #332701;
@@ -301,7 +306,7 @@ textarea { resize: none; display: block; }
    The sentence reads at body-text contrast; only the product name carries the link colour. */
 .hint-link { color: var(--text); }
 .hint-link-name { font-weight: 600; color: var(--url); }
-.hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand); vertical-align: -2px; }
+.hint-link .icon { width: 14px; height: 14px; margin-right: 6px; color: var(--brand-icon); vertical-align: -2px; stroke: currentColor; stroke-width: 0.4; }
 
 /* ---- Cards (v1 Bootstrap cards: centered header, action on the right) -------------- */
 
