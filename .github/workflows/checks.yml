@@ -53,7 +53,7 @@ jobs:
           want="python:$(cat .python-version)-alpine"
           bad=$(grep -E '^FROM python:' Dockerfile | grep -v "FROM $want" || true)
           [ -z "$bad" ] || { echo "::error::Dockerfile base must be $want: $bad"; exit 1; }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -78,7 +78,7 @@ jobs:
           # this build instead of pulling the released image from Docker Hub. Never pushed.
           docker build -t poliuscorp/filesync .
           docker compose -f deploy/docker-compose.yml up -d --wait
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Run smoke cell (chromium / sw sink / auto ICE)
