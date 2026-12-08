@@ -286,7 +286,7 @@ async function pair({ senderB, receiverB, qs }) {
   if (!shareUrl) throw new Error('no share URL');
 
   const u = new URL(shareUrl);
-  u.search = qs;   // the query goes before the #k= security key
+  u.search = qs;   // the query goes before the # security key
   await receiver.goto(u.toString(), { waitUntil: 'domcontentloaded', timeout: 30000 });
   await receiver.waitForSelector('#room', { state: 'visible', timeout: 30000 });
   await sender.waitForSelector('#status-dot.ok', { timeout: 30000 });

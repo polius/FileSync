@@ -87,6 +87,9 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           node run.mjs --smoke --base-url=http://localhost --size=20M
+      - name: Run security/chat smoke (chromium)
+        working-directory: e2e
+        run: node security.mjs --base-url=http://localhost
       - name: Teardown
         if: always()
         run: docker compose -f deploy/docker-compose.yml down -v

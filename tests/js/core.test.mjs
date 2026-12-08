@@ -31,7 +31,10 @@ test('randomInt never returns out of range values', () => {
 
 test('tokens and link keys have the formats the server and parser expect', () => {
   assert.match(util.randomToken(), /^[A-Za-z0-9_-]{32}$/);
-  assert.match(util.randomLinkKey(), util.LINK_KEY_RE);
+  const key = util.randomLinkKey();
+  assert.match(key, util.LINK_KEY_RE);
+  assert.equal(util.fromBase64Url(key).length, 32);
+  assert.doesNotMatch('AAAAAAAAAAAAAAAAAAAAAA', util.LINK_KEY_RE); // retired 128-bit link key
 });
 
 test('base64url round-trips arbitrary bytes', () => {

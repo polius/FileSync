@@ -36,6 +36,7 @@ const ERRORS = {
   'host-gone': { title: 'This room isn’t open', detail: 'The person who created it may have closed the page, or the link may be mistyped.' },
   'host-left': { title: 'The host closed the room', detail: 'Files shared in this room are no longer available.' },
   'verification-failed': { title: 'Security check failed', detail: 'The connection to the host could not be verified with the key in your link. Someone may be interfering with the connection. Ask the host for a new link.' },
+  'missing-key': { title: 'This link is missing its security key', detail: 'FileSync needs the complete secure link to encrypt the room. Ask the host for a new link instead of typing the room code by hand.' },
   taken: { title: 'This room is open somewhere else', detail: 'The room link is already in use by another device or tab.' },
   replaced: { title: 'FileSync is open in another tab', detail: 'This room continued in a newer tab. Close this one, or reload to use it here.' },
   invalid: { title: 'Couldn’t connect', detail: 'The server rejected this session. Reload the page to try again.' },
@@ -48,6 +49,7 @@ const FAILURE_TEXT = {
   'resume-mismatch': 'The download couldn’t continue. Try again.',
   'write-failed': 'Couldn’t save the file. Check free disk space and try again.',
   'too-much-data': 'The sender sent more data than announced.',
+  'insecure-peer': 'The connection wasn’t secure. Update both sides and try again.',
   'sender-removed': 'The sender stopped sharing this file.',
   'sender-unavailable': 'The sender isn’t sharing this file any more.',
   'sender-read-failed': 'The sender’s device couldn’t read the file.',
@@ -123,6 +125,7 @@ export class Room extends Emitter {
   }
 
   start() {
+    if (!this.#key) return this.#fail('missing-key');
     if (typeof RTCPeerConnection === 'undefined') return this.#fail('no-webrtc');
     this.#signaling = new this.#deps.Signaling(this.me.id, this.me.token);
     this.#net = new this.#deps.Network({ signaling: this.#signaling, key: this.#key, accept: (id) => this.#acceptInbound(id) });
@@ -463,7 +466,7 @@ export class Room extends Emitter {
     const existing = this.#net.link(this.hostId);
     if (existing) return;
     this.#dialing = true;
-    const link = this.#net.connect(this.hostId, { mustVerify: true });
+    const link = this.#net.connect(this.hostId);
     this.#onLink(link, true);
     link.on('down', () => { this.#dialing = false; });
     link.on('open', () => { this.#dialing = false; });
@@ -482,7 +485,9 @@ export class Room extends Emitter {
     }
     this.#dropOutgoing(id);
     if (id !== this.hostId || this.#ended || this.phase === 'error') { this.#changed(); return; }
-    if (reason === 'verification-failed') return this.#fail('verification-failed');
+    if (reason === 'verification-failed' || reason === 'pq-failed' || reason === 'pq-plaintext' || reason === 'insecure-peer' || reason === 'missing-key') {
+      return this.#fail('verification-failed');
+    }
     if (reason === 'auth-rejected') return;
     // Host link lost: keep retrying while the host could still come back (reload, blip).
     this.hostLink = 'reconnecting';
@@ -821,11 +826,15 @@ export class Room extends Emitter {
   #startOutgoing(link, f, msg) {
     const requester = link.remoteId;
     let ch;
-    try { ch = link.openChannel(`x:${msg.xfer}`); }
-    catch { return; }
+    let cipher;
+    try {
+      ch = link.openChannel(`x:${msg.xfer}`);
+      cipher = link.transferCipher(msg.xfer, 'sender');
+    } catch { return; }
     const rec = { name: this.members.get(requester)?.name || 'Someone', bytes: msg.offset, status: 'sending' };
     f.receivers.set(requester, rec);
     const transfer = new OutgoingTransfer(ch, f.blob, {
+      cipher,
       maxMessageSize: link.pc?.sctp?.maxMessageSize,
       onProgress: (bytes) => { rec.bytes = bytes; this.#changed(); },
     });
@@ -857,11 +866,19 @@ export class Room extends Emitter {
     const xfer = ch.label.slice(2);
     const dl = this.#downloadByXfer(xfer, link.remoteId);
     if (!dl || dl.transfer) { ch.close(); return; }
+    let cipher;
+    try { cipher = link.transferCipher(xfer, 'receiver'); }
+    catch {
+      ch.close();
+      this.#finishDownload(dl, 'insecure-peer');
+      return;
+    }
     clearTimeout(dl.timer);
     dl.queued = false;
     dl.file.status = 'transferring';
     dl.file.error = null;
     const transfer = new IncomingTransfer(ch, dl.state, {
+      cipher,
       stallMs: this.#t.stallMs,
       onProgress: (written) => { dl.file.written = written; dl.file.meter.add(written); this.#changed(); },
     });

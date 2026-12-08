@@ -17,7 +17,7 @@ const { derivePasswordKey } = await import('../../web/js/app/crypto.js');
 const { downloadZip } = await import('../../web/js/vendors/client-zip.min.js');
 
 const ROOM = 'abc-defg-hij';
-const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
+const KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const FAST = {
   requestTimeoutMs: 300, resumeDelaysMs: [20, 20, 20], hostReturnWindowMs: 600, hostByeWindowMs: 300,
   joinRetryMs: 300, authWindowMs: 60_000, memberWaitMs: 300, stallMs: 400,
@@ -66,15 +66,17 @@ test('guests join, everyone sees the same members, and the link is verified with
   const host = make({ role: 'host', name: 'Hana' });
   await joined(host);
   const a = make({ role: 'guest', name: 'Ann' });
-  const b = make({ role: 'guest', name: 'Bob', key: null });
   await joined(a);
-  await joined(b);
-  await until(() => a.members.size === 3 && b.members.size === 3 && host.members.size === 3);
-  assert.deepEqual([...a.members.values()].map((m) => m.name).sort(), ['Ann', 'Bob', 'Hana']);
+  await until(() => a.members.size === 2 && host.members.size === 2);
+  assert.deepEqual([...a.members.values()].map((m) => m.name).sort(), ['Ann', 'Hana']);
   assert.equal(a.verified, true, 'joined with the key');
-  assert.equal(b.verified, false, 'typed code, no key');
   assert.equal(host.members.get(a.me.id).verified, true);
-  assert.equal(host.members.get(b.me.id).verified, false);
+
+  // A typed room code has no fragment key, so it cannot join at all.
+  const b = make({ role: 'guest', name: 'Bob', key: null });
+  await until(() => b.phase === 'error');
+  assert.equal(b.error.code, 'missing-key');
+  assert.equal(host.members.has(b.me.id), false);
 });
 
 test('host files reach guests and download intact; the owner sees who received them', async () => {

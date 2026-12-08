@@ -41,7 +41,7 @@ def _register(c, peer_id, token=TOKEN_A, **kwargs):
     must close the context; use as `with _connected(...) as (ws, msg):` instead where
     possible."""
     ws = c.websocket_connect("/ws", **kwargs).__enter__()
-    ws.send_json({"type": "register", "id": peer_id, "token": token})
+    ws.send_json({"type": "register", "id": peer_id, "token": token, "v": 2})
     return ws, ws.receive_json()
 
 
@@ -153,7 +153,7 @@ class TestRegisterHappyPath:
         # No secret -> no credentials coturn would reject; the socket closes with 1011.
         monkeypatch.setattr(signaling, "_SECRET_KEY", None)
         with client.websocket_connect("/ws") as ws:
-            ws.send_json({"type": "register", "id": "peer-1", "token": TOKEN_A})
+            ws.send_json({"type": "register", "id": "peer-1", "token": TOKEN_A, "v": 2})
             _expect_close(ws, 1011)
 
 
@@ -164,15 +164,18 @@ class TestRegisterRejections:
         return ws
 
     @pytest.mark.parametrize("message,code", [
-        ({"type": "register", "id": "bad id", "token": TOKEN_A}, "invalid-id"),
-        ({"type": "register", "id": "x" * 65, "token": TOKEN_A}, "invalid-id"),
-        ({"type": "register", "id": "peer\n", "token": TOKEN_A}, "invalid-id"),
-        ({"type": "register", "id": "peer-1"}, "invalid-token"),
-        ({"type": "register", "id": "peer-1", "token": "short"}, "invalid-token"),
-        ({"type": "register", "id": "peer-1", "token": "a" * 129}, "invalid-token"),
-        ({"type": "register", "id": "peer-1", "token": "a" * 31 + "!"}, "invalid-token"),
-        ({"type": "register", "id": "peer-1", "token": "a" * 32 + "\n"}, "invalid-token"),
-        ({"type": "register", "id": "peer-1", "token": 12345678901234567890}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": TOKEN_A}, "update-required"),
+        ({"type": "register", "id": "peer-1", "token": TOKEN_A, "v": 1}, "update-required"),
+        ({"type": "register", "id": "peer-1", "token": TOKEN_A, "v": "2"}, "update-required"),
+        ({"type": "register", "id": "bad id", "token": TOKEN_A, "v": 2}, "invalid-id"),
+        ({"type": "register", "id": "x" * 65, "token": TOKEN_A, "v": 2}, "invalid-id"),
+        ({"type": "register", "id": "peer\n", "token": TOKEN_A, "v": 2}, "invalid-id"),
+        ({"type": "register", "id": "peer-1", "v": 2}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": "short", "v": 2}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": "a" * 129, "v": 2}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": "a" * 31 + "!", "v": 2}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": "a" * 32 + "\n", "v": 2}, "invalid-token"),
+        ({"type": "register", "id": "peer-1", "token": 12345678901234567890, "v": 2}, "invalid-token"),
         ({"type": "signal", "to": "x"}, "invalid-message"),
         (["register"], "invalid-message"),
     ])
@@ -287,7 +290,7 @@ class TestClaims:
         assert signaling._REGISTRY.claims() == 2
 
         with client.websocket_connect("/ws") as ws:
-            ws.send_json({"type": "register", "id": "a3", "token": TOKEN_A})
+            ws.send_json({"type": "register", "id": "a3", "token": TOKEN_A, "v": 2})
             assert _expect_close(ws, 4503).reason == "Server at capacity."
         _wait_for(lambda: signaling._REGISTRY.connections() == 0)
 

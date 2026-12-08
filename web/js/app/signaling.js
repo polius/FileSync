@@ -2,20 +2,23 @@
 // exchange WebRTC offers, answers and ICE candidates. File bytes never touch it.
 //
 // Wire protocol (see api/signaling.py):
-//   C->S {type:'register', id, token}      S->C {type:'registered', id, version, ice:{iceServers, ttl}}
+//   C->S {type:'register', id, token, v:2} S->C {type:'registered', id, version, ice:{iceServers, ttl}}
 //   C->S {type:'signal', to, payload}      S->C {type:'signal', from, payload}
 //   C->S {type:'ice'}                      S->C {type:'ice', iceServers, ttl}
 //   C->S {type:'ping'}                     S->C {type:'pong'}
 //   S->C {type:'peer-unavailable', id}     S->C {type:'error', code, message}
 //
 // The token proves we own `id`: the server refuses anyone else registering it, and holds
-// the claim for a short grace period after a disconnect so a reload keeps the same id.
+// the claim for a short grace period after a disconnect so a reload keeps the same id. The
+// protocol version is required: an older client is refused instead of joining a room that
+// it cannot encrypt.
 
 import { Emitter, sleep } from './util.js';
 
 const PING_MS = 20_000;
 const MAX_QUEUE = 500;
 const ICE_REFRESH_MARGIN_S = 600;
+const PROTOCOL_VERSION = 2;
 
 // Close codes that mean "don't retry": the id is someone else's, our own newer tab took
 // over, or we sent something the server rejects outright.
@@ -95,7 +98,7 @@ export class Signaling extends Emitter {
       return;
     }
     this.#ws = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'register', id: this.#id, token: this.#token }));
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'register', id: this.#id, token: this.#token, v: PROTOCOL_VERSION }));
     ws.onmessage = (ev) => {
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return; }

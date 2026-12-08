@@ -1,7 +1,8 @@
 // In-memory stand-ins for the signaling socket, WebRTC links and data channels, so the
 // room protocol and the transfer engine run end to end in Node without a browser.
 
-import { Emitter } from '../../../web/js/app/util.js';
+import { Emitter, fromBase64Url } from '../../../web/js/app/util.js';
+import { transferCipherFromSeed } from '../../../web/js/app/pq.js';
 
 // ---- data channels ---------------------------------------------------------------------
 
@@ -72,12 +73,13 @@ export function channelPair(label = 'x:test') {
 // ---- links and network -----------------------------------------------------------------
 
 class FakeLink extends Emitter {
-  constructor(localId, remoteId, initiator, verified) {
+  constructor(localId, remoteId, initiator, verified, key) {
     super();
     this.localId = localId;
     this.remoteId = remoteId;
     this.initiator = initiator;
     this.verified = verified;
+    this.key = key || null;
     this.state = 'connecting';
     this.peer = null;
     this.pc = { sctp: { maxMessageSize: 262144 } };
@@ -89,6 +91,12 @@ class FakeLink extends Emitter {
     const copy = JSON.parse(JSON.stringify(msg));
     setTimeout(() => { if (this.peer?.state === 'open') this.peer.emit('message', copy); }, 0);
     return true;
+  }
+  transferCipher(xferId, role) {
+    if (!this.key) throw new Error('link-not-secure');
+    const seed = fromBase64Url(this.key);
+    if (seed.length !== 32) throw new Error('bad room key');
+    return transferCipherFromSeed(seed, xferId, role);
   }
   openChannel(label) {
     if (this.state !== 'open') throw new Error('link-not-open');
@@ -158,13 +166,13 @@ export class Hub {
         if (existing) return existing;
         const remote = hub.nets.get(remoteId);
         const verified = !!(this.key && remote?.key && this.key === remote.key);
-        const mine = new FakeLink(this.localId, remoteId, true, verified);
+        const mine = new FakeLink(this.localId, remoteId, true, verified, this.key);
         this.track(mine);
         setTimeout(async () => {
           if (!remote || hub.offline.has(remoteId)) return mine.close('unavailable');
           const ok = await remote.accept(this.localId);
           if (!ok) return mine.close('rejected');
-          const theirs = new FakeLink(remoteId, this.localId, false, verified);
+          const theirs = new FakeLink(remoteId, this.localId, false, verified, remote.key);
           mine.peer = theirs;
           theirs.peer = mine;
           remote.track(theirs);

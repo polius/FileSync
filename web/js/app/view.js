@@ -127,7 +127,7 @@ export class View {
 
     // Share
     // The box shows the link up to the room code, which is easy to type; copying (button or
-    // keyboard) gives the full link with the key after the # that makes the join verified.
+    // keyboard) gives the full secure link with the key after the #.
     $('share-link').addEventListener('focus', (ev) => ev.target.select());
     $('share-link').addEventListener('copy', (ev) => {
       const input = ev.target;
@@ -550,7 +550,7 @@ export class View {
     if (room.phase === 'error') {
       $('error-title').textContent = room.error.title;
       $('error-detail').textContent = room.error.detail;
-      $('error-retry').hidden = room.error.code === 'no-webrtc';
+      $('error-retry').hidden = room.error.code === 'no-webrtc' || room.error.code === 'missing-key';
       document.title = `${room.error.title} · FileSync`;
     }
     if (room.phase !== 'ready') return;
@@ -622,7 +622,7 @@ export class View {
       document.title = 'FileSync · Room';
       dot.className = `dot ${reconnecting ? 'wait' : 'ok'}`;
       $('status-text').textContent = reconnecting ? 'Reconnecting to the host…' : `Connected to ${host?.name || 'the host'}`;
-      $('share-title').textContent = 'You’re in the room. Invite more devices with this link.';
+      $('share-title').textContent = 'You’re in the room. Invite more devices with this secure link.';
     }
 
     const vb = $('verify-badge');
@@ -642,8 +642,8 @@ export class View {
       } else {
         vb.className = 'pill';
         use.setAttribute('href', '#i-info-circle');
-        label.textContent = 'Not verified';
-        vb.title = 'You joined without the security key that shared links include, so FileSync can’t rule out a server in the middle. Use the full shared link to verify.';
+        label.textContent = 'Securing…';
+        vb.title = 'Waiting for the encrypted link to the host.';
       }
       vb.append(icon, label);
     }

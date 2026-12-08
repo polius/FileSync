@@ -16,8 +16,9 @@
 
 ## Features
 
-- **Private**: files go straight between browsers, encrypted. The server never sees them.
-- **Verified links**: a key in the link, never sent to the server, proves nobody is in between.
+- **Private**: files and messages go straight between browsers, encrypted end-to-end with post-quantum hybrid encryption. The server never sees them.
+- **Post-quantum**: every file, file name and room message is sealed with AES-256-GCM under keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake. There is no classical-only fallback.
+- **Verified links**: a 256-bit key in the link, never sent to the server, authenticates the room and encrypts it. Links without the key are refused.
 - **Any file size**: files stream to disk as they arrive, so memory stays low.
 - **Checked on arrival**: every file is verified with SHA-256 when it lands.
 - **Automatic resume**: interrupted transfers continue from the last byte saved.
@@ -38,6 +39,12 @@
 
 <p align="center"><em>One minute: opening a room, sharing the link, sending files browser to browser,
 verified links, and resuming large transfers. Plays as an MP4 in your browser.</em></p>
+
+## Security
+
+FileSync encrypts file contents, file metadata, and room messages end-to-end with AES-256-GCM. Keys come from a hybrid X-Wing (X25519 + ML-KEM-768) handshake authenticated by the 256-bit room key in the URL fragment. The fragment is never sent to the signaling server. A peer or client that does not support the v2 protocol is refused; there is no plaintext fallback.
+
+The signaling server still sees connection metadata (IP addresses, SDP, ICE candidates, room id, and timing). Anyone with the full link is in the room, and the host can read room messages. The optional room password is an access check, not a key-derivation factor. See [SECURITY.md](SECURITY.md) for the exact claim and limits.
 
 ## Self-hosting
 

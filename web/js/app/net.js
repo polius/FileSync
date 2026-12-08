@@ -36,10 +36,10 @@ export class Network extends Emitter {
     this.#signaling.send(to, payload);
   }
 
-  connect(remoteId, { mustVerify = false } = {}) {
+  connect(remoteId) {
     const existing = this.link(remoteId);
     if (existing) return existing;
-    const link = this.#create(remoteId, randomId(), true, mustVerify);
+    const link = this.#create(remoteId, randomId(), true);
     this.#signaling.iceServers()
       .then((ice) => link.start(ice))
       .catch(() => link.close('no-ice'));
@@ -51,8 +51,8 @@ export class Network extends Emitter {
     this.#links.clear();
   }
 
-  #create(remoteId, linkId, initiator, mustVerify) {
-    const link = new PeerLink({ net: this, localId: this.localId, remoteId, linkId, initiator, key: this.#key, mustVerify });
+  #create(remoteId, linkId, initiator) {
+    const link = new PeerLink({ net: this, localId: this.localId, remoteId, linkId, initiator, key: this.#key });
     this.#links.set(remoteId, link);
     link.on('down', () => {
       if (this.#links.get(remoteId) === link) this.#links.delete(remoteId);
@@ -82,7 +82,7 @@ export class Network extends Emitter {
       this.#signaling.send(from, { kind: 'close', link: payload.link });
       return;
     }
-    const link = this.#create(from, payload.link, false, false);
+    const link = this.#create(from, payload.link, false);
     this.emit('link', link);
     try {
       link.start(await this.#signaling.iceServers(), payload);

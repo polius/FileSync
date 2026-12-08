@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "smoke": "node run.mjs --smoke",
-    "matrix": "node run.mjs"
+    "matrix": "node run.mjs",
+    "security": "node security.mjs"
   },
   "devDependencies": {
     "playwright": "^1.65.2"

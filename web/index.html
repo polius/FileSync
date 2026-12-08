@@ -24,6 +24,8 @@
   <link rel="modulepreload" href="/js/app/view.js">
   <link rel="modulepreload" href="/js/app/net.js">
   <link rel="modulepreload" href="/js/app/link.js">
+  <link rel="modulepreload" href="/js/app/pq.js">
+  <link rel="modulepreload" href="/js/vendors/pq.js">
   <link rel="modulepreload" href="/js/app/signaling.js">
   <link rel="modulepreload" href="/js/app/transfer.js">
   <link rel="modulepreload" href="/js/app/protocol.js">
@@ -112,7 +114,7 @@
       <p>FileSync sends files from one device to many in real time. Open a room, share the link or QR code, and anyone who joins can send and receive files. No accounts, no installs, and no size limit.</p>
       <h2 class="about-sub"><svg class="icon"><use href="#i-layers"/></svg>Under the hood</h2>
       <p>Files travel directly between browsers over <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API" target="_blank" rel="noopener">WebRTC</a>, encrypted in transit. The server only helps devices find each other. When a direct path isn’t possible, an encrypted relay passes the data along without being able to read it.</p>
-      <p>Links shared from the room include a security key after the <code>#</code>. Browsers never send that part to any server. When you join with it, FileSync confirms that nobody, not even the server, is sitting between you and the host, and shows <strong>Verified</strong>. A room code typed by hand still works, without that check.</p>
+      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM, and refuses links without the key. The server only helps devices find each other.</p>
       <p>Every file is checked with SHA-256 when it arrives, and interrupted transfers continue from where they stopped.</p>
       <figure class="comic">
         <img id="comic" src="/assets/comic.png?v=__APP_VERSION__" width="456" height="616" loading="lazy" alt="xkcd comic: sending a file in 2011 still means emailing, FTP or a USB stick, and early adopters are still figuring it out.">
@@ -158,7 +160,7 @@
       <section class="box share" aria-labelledby="share-title">
         <details class="qr-box" id="qr-box">
           <summary class="text-link qr-toggle"><svg class="icon"><use href="#i-qr-code"/></svg><span>QR code</span><svg class="icon chev"><use href="#i-chevron-down"/></svg></summary>
-          <canvas id="qr" width="185" height="185" role="img" aria-label="QR code for the room link"></canvas>
+          <canvas id="qr" width="185" height="185" role="img" aria-label="QR code for the secure room link"></canvas>
         </details>
         <div class="share-main">
           <div class="status-row">
@@ -166,12 +168,12 @@
             <p class="pill" id="verify-badge" hidden></p>
             <p class="pill ok" id="password-badge" hidden><svg class="icon"><use href="#i-lock-fill"/></svg><span>Password</span></p>
           </div>
-          <h1 class="share-title" id="share-title">Share the room link with the devices you want to send files to.</h1>
+          <h1 class="share-title" id="share-title">Share the secure link with the devices you want to send files to.</h1>
           <div class="input-group link-group">
-            <label class="visually-hidden" for="share-link">Room link</label>
-            <input id="share-link" class="link-field" type="text" readonly spellcheck="false" title="Click to copy">
-            <button type="button" class="addon" id="copy-btn" title="Copy link"><svg class="icon"><use href="#i-copy" id="copy-icon"/></svg><span class="visually-hidden" id="copy-label">Copy</span></button>
-            <button type="button" class="addon" id="share-btn" title="Share link" hidden><svg class="icon"><use href="#i-box-arrow-up"/></svg><span class="visually-hidden">Share</span></button>
+            <label class="visually-hidden" for="share-link">Secure room link</label>
+            <input id="share-link" class="link-field" type="text" readonly spellcheck="false" title="Click to copy the secure link">
+            <button type="button" class="addon" id="copy-btn" title="Copy secure link"><svg class="icon"><use href="#i-copy" id="copy-icon"/></svg><span class="visually-hidden" id="copy-label">Copy</span></button>
+            <button type="button" class="addon" id="share-btn" title="Share secure link" hidden><svg class="icon"><use href="#i-box-arrow-up"/></svg><span class="visually-hidden">Share</span></button>
           </div>
           <div class="send-actions">
             <div class="split">
@@ -217,7 +219,7 @@
     </div>
 
     <footer class="footer">
-      <p><svg class="icon"><use href="#i-lock-fill"/></svg>Files go straight between devices, encrypted in transit. Nothing is stored on the server.</p>
+      <p><svg class="icon"><use href="#i-lock-fill"/></svg>Files and messages go straight between devices, post-quantum encrypted in transit. Nothing is stored on the server.</p>
     </footer>
   </main>
 

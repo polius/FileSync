@@ -1,8 +1,10 @@
 // One file transfer over one data channel, with flow control, verification and resume.
 //
-// Frames on 'x:<id>':
-//   sender -> receiver  {t:'header', size, offset}   <binary chunks>   {t:'end', sha256}
-//   receiver -> sender  {t:'ack', bytes}             {t:'done', ok, sha256?}   {t:'abort', reason}
+// Every frame is sealed by pq.js with keys derived from the room link and the transfer id:
+//   sender -> receiver  header(size, offset)   chunk(absolute offset, bytes)   end(sha256)
+//   receiver -> sender  ack(bytes)             done(ok, reason?)              abort(reason)
+// A plaintext frame, a bad tag, or an unexpected sequence number ends the transfer as
+// `insecure-peer`; it is never treated as a checksum failure or a resumable network error.
 //
 // Flow control is credit based: `ack.bytes` counts bytes the receiver has durably written,
 // and the sender never runs more than WINDOW bytes ahead of it. Memory on both sides stays
@@ -13,6 +15,18 @@
 // re-sent), so both digests always cover the full content.
 
 import { Hasher } from './hasher.js';
+import { FRAME } from './pq.js';
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+function encodeJson(value) {
+  return encoder.encode(JSON.stringify(value));
+}
+
+function decodeJson(bytes) {
+  return JSON.parse(decoder.decode(bytes));
+}
 
 export const WINDOW = 16 * 1024 * 1024;     // max unacknowledged bytes in flight
 const HIGH_WATER = 4 * 1024 * 1024;         // pause when the channel buffer holds this much
@@ -53,6 +67,7 @@ const digestCache = new WeakMap();
 export class OutgoingTransfer {
   #ch;
   #blob;
+  #cipher;
   #acked = 0;
   #wake = null;
   #closed = null;
@@ -60,9 +75,11 @@ export class OutgoingTransfer {
   #stopped = null;
   #over = false;
 
-  constructor(channel, blob, { maxMessageSize, onProgress } = {}) {
+  constructor(channel, blob, { maxMessageSize, onProgress, cipher } = {}) {
+    if (!cipher) throw new Error('OutgoingTransfer: cipher required');
     this.#ch = channel;
     this.#blob = blob;
+    this.#cipher = cipher;
     this.msgSize = messageSize(maxMessageSize);
     this.onProgress = onProgress || (() => {});
     channel.bufferedAmountLowThreshold = LOW_WATER;
@@ -72,7 +89,7 @@ export class OutgoingTransfer {
 
   stop(reason = 'cancelled') {
     this.#stopped = reason;
-    try { this.#ch.send(JSON.stringify({ t: 'cancel', reason })); } catch { /* closed */ }
+    this.#tryJson(FRAME.CANCEL, 0, { reason });
     try { this.#ch.close(); } catch { /* closed */ }
     this.#notify();
   }
@@ -94,7 +111,7 @@ export class OutgoingTransfer {
     const fromDisk = hasher && start > 0 ? this.#hashFile(hasher) : null;
     fromDisk?.catch(() => {});   // surfaces below, where it is awaited
     try {
-      this.#send(JSON.stringify({ t: 'header', size, offset: start }));
+      this.#sendJson(FRAME.HEADER, start, { size, offset: start });
 
       let pos = start;
       let next = pos < size ? this.#read(pos) : null;
@@ -105,7 +122,7 @@ export class OutgoingTransfer {
         for (let o = 0; o < buf.byteLength; o += this.msgSize) {
           const part = buf.subarray(o, Math.min(o + this.msgSize, buf.byteLength));
           await this.#room(pos + o + part.byteLength);
-          this.#send(part);
+          this.#sendFrame(FRAME.CHUNK, pos + o, part);
         }
         if (hasher && !fromDisk) {
           hasher.update(buf);
@@ -116,7 +133,7 @@ export class OutgoingTransfer {
       await fromDisk;
       const sha256 = cached || await hasher.digest();
       if (!cached) digestCache.set(this.#blob, sha256);
-      this.#send(JSON.stringify({ t: 'end', sha256 }));
+      this.#sendJson(FRAME.END, size, { sha256 });
       const result = await this.#awaitDone();
       if (!result.ok) throw new TransferError(result.reason || 'checksum-mismatch', false);
       try { ch.close(); } catch { /* already closed */ }
@@ -146,9 +163,25 @@ export class OutgoingTransfer {
     return this.#blob.slice(pos, Math.min(pos + READ_SLICE, this.#blob.size)).arrayBuffer();
   }
 
-  #send(data) {
+  #sendJson(type, pos, value) {
+    this.#sendFrame(type, pos, encodeJson(value));
+  }
+
+  #tryJson(type, pos, value) {
+    try {
+      this.#ch.send(this.#cipher.seal(type, pos, encodeJson(value)));
+    } catch { /* channel closed */ }
+  }
+
+  #sendFrame(type, pos, payload) {
     this.#check();
-    try { this.#ch.send(data); }
+    let frame;
+    try {
+      frame = this.#cipher.seal(type, pos, payload);
+    } catch {
+      throw new TransferError('insecure-peer', false);
+    }
+    try { this.#ch.send(frame); }
     catch { throw new TransferError(this.#stopped || this.#closed || 'send-failed', !this.#stopped); }
   }
 
@@ -189,16 +222,30 @@ export class OutgoingTransfer {
   }
 
   #onMessage(ev) {
-    if (typeof ev.data !== 'string') return;
+    if (typeof ev.data === 'string') {
+      this.#closed = 'insecure-peer';
+      this.#notify();
+      return;
+    }
+    let frame;
     let msg;
-    try { msg = JSON.parse(ev.data); } catch { return; }
-    if (msg.t === 'ack' && Number.isSafeInteger(msg.bytes) && msg.bytes >= this.#acked && msg.bytes <= this.#blob.size) {
+    try {
+      frame = this.#cipher.open(new Uint8Array(ev.data));
+      msg = decodeJson(frame.payload);
+    } catch {
+      this.#closed = 'insecure-peer';
+      this.#notify();
+      return;
+    }
+    if (frame.type === FRAME.ACK && Number.isSafeInteger(msg.bytes) && msg.bytes >= this.#acked && msg.bytes <= this.#blob.size) {
       this.#acked = msg.bytes;
       this.onProgress(this.#acked);
-    } else if (msg.t === 'done') {
+    } else if (frame.type === FRAME.DONE) {
       this.#done = { ok: msg.ok === true, reason: typeof msg.reason === 'string' ? msg.reason : '' };
-    } else if (msg.t === 'abort') {
+    } else if (frame.type === FRAME.ABORT) {
       this.#closed = typeof msg.reason === 'string' && msg.reason.length <= 40 ? `receiver-${msg.reason}` : 'receiver-abort';
+    } else {
+      this.#closed = 'insecure-peer';
     }
     this.#notify();
   }
@@ -233,20 +280,24 @@ export class DownloadState {
 export class IncomingTransfer {
   #ch;
   #state;
+  #cipher;
   #queue = Promise.resolve();
   #received = 0;
   #lastAck = 0;
   #stallTimer = null;
   #settle = null;
   #finished = false;
+  #headerSeen = false;
   #pending = [];
   #flushQueued = false;
 
   #stallMs;
 
-  constructor(channel, state, { onProgress, stallMs = STALL_MS } = {}) {
+  constructor(channel, state, { onProgress, stallMs = STALL_MS, cipher } = {}) {
+    if (!cipher) throw new Error('IncomingTransfer: cipher required');
     this.#ch = channel;
     this.#state = state;
+    this.#cipher = cipher;
     this.onProgress = onProgress || (() => {});
     this.#stallMs = stallMs;
   }
@@ -273,23 +324,35 @@ export class IncomingTransfer {
   #onMessage(ev) {
     if (this.#finished) return;
     this.#touch();
-    if (typeof ev.data !== 'string') {
-      this.#onChunk(new Uint8Array(ev.data));
-      return;
-    }
-    let msg;
-    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (typeof ev.data === 'string') return this.#abort('insecure-peer', false);
+    let frame;
+    try { frame = this.#cipher.open(new Uint8Array(ev.data)); }
+    catch { return this.#abort('insecure-peer', false); }
     const st = this.#state;
-    if (msg.t === 'header') {
+    if (frame.type === FRAME.HEADER) {
+      let msg;
+      try { msg = decodeJson(frame.payload); } catch { return this.#abort('insecure-peer', false); }
       if (msg.size !== st.size) return this.#abort('size-mismatch', false);
-      if (msg.offset !== st.written) return this.#abort('resume-mismatch', false);
+      if (msg.offset !== st.written || frame.pos !== msg.offset) return this.#abort('resume-mismatch', false);
+      this.#headerSeen = true;
       this.#received = st.written;
       this.#lastAck = st.written;
-    } else if (msg.t === 'end') {
+    } else if (frame.type === FRAME.CHUNK) {
+      if (!this.#headerSeen || frame.pos !== this.#received) return this.#abort('resume-mismatch', false);
+      this.#onChunk(frame.payload);
+    } else if (frame.type === FRAME.END) {
+      if (!this.#headerSeen) return this.#abort('resume-mismatch', false);
+      let msg;
+      try { msg = decodeJson(frame.payload); } catch { return this.#abort('insecure-peer', false); }
+      if (frame.pos !== st.size) return this.#abort('size-mismatch', false);
       this.#queue = this.#queue.then(() => this.#finish(msg.sha256));
-    } else if (msg.t === 'cancel') {
+    } else if (frame.type === FRAME.CANCEL) {
+      let msg;
+      try { msg = decodeJson(frame.payload); } catch { return this.#abort('insecure-peer', false); }
       const reason = typeof msg.reason === 'string' ? msg.reason.slice(0, 40) : 'cancelled';
       this.#fail(`sender-${reason}`, RESUMABLE.has(reason));
+    } else {
+      return this.#abort('insecure-peer', false);
     }
   }
 
@@ -325,7 +388,7 @@ export class IncomingTransfer {
     this.onProgress(st.written);
     if (st.written - this.#lastAck >= ACK_EVERY || st.written === st.size) {
       this.#lastAck = st.written;
-      this.#sendCtl({ t: 'ack', bytes: st.written });
+      this.#sendJson(FRAME.ACK, st.written, { bytes: st.written });
     }
   }
 
@@ -335,19 +398,20 @@ export class IncomingTransfer {
     if (st.written !== st.size) return this.#abort('incomplete', false);
     const actual = await st.hasher.digest();
     const ok = typeof sha256 === 'string' && actual === sha256;
-    this.#sendCtl({ t: 'done', ok, reason: ok ? undefined : 'checksum-mismatch' });
+    this.#sendJson(FRAME.DONE, st.size, { ok, reason: ok ? undefined : 'checksum-mismatch' });
     if (!ok) return this.#fail('checksum-mismatch', false);
     this.#finished = true;
     clearTimeout(this.#stallTimer);
     this.#settle.resolve(actual);
   }
 
-  #sendCtl(msg) {
-    try { this.#ch.send(JSON.stringify(msg)); } catch { /* channel closing */ }
+  #sendJson(type, pos, value) {
+    try { this.#ch.send(this.#cipher.seal(type, pos, encodeJson(value))); }
+    catch { /* channel closing */ }
   }
 
   #abort(reason, resumable) {
-    this.#sendCtl({ t: 'abort', reason });
+    this.#sendJson(FRAME.ABORT, 0, { reason });
     this.#fail(reason, resumable);
     try { this.#ch.close(); } catch { /* closed */ }
   }
