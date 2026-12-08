@@ -484,12 +484,15 @@ textarea { resize: none; display: block; }
 .dialog-sub { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .dialog-head .icon-btn { margin: -4px 0 0; }
 .dialog-body { display: grid; gap: 10px; padding: 20px 24px 0; }
-.verify-examples { display: grid; gap: 10px; }
-.verify-example { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-head); }
+#verify-dialog .dialog-titles { gap: 5px; }
+#verify-dialog .dialog-body { gap: 16px; padding-top: 22px; }
+#verify-dialog #verify-text { line-height: 1.55; }
+.verify-examples { display: grid; gap: 13px; }
+.verify-example { display: grid; gap: 7px; padding: 13px 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-head); }
 .verify-example-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .verify-example-label.ok { color: var(--success-text); }
-.verify-example code { font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
-.verify-example-note { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.verify-example code { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.verify-example-note { font-size: 13px; line-height: 1.5; color: var(--muted); }
 
 .dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 24px; }
 .dialog-foot .btn { min-height: 42px; padding: 8px 20px; border-radius: 100px; }
