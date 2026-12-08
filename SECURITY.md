@@ -6,6 +6,8 @@ FileSync's **secure links** encrypt file contents, file metadata, and room messa
 
 A link without the key shows as **Room ID only** in the UI. That session is still PQ-encrypted, but it is **unauthenticated**: it is not covered by the end-to-end claim, a malicious signaling server could intercept it, and the UI marks it **Room ID only** (unverified). Secure links are never silently downgraded to unverified links.
 
+Room ID only is fine when you opened the link yourself or trust the sender. Use the full link when you don’t know who sent it.
+
 All asymmetric key establishment for secure payload links is post-quantum. The symmetric primitives (AES-256, SHA-256, HKDF-SHA-256, HMAC-SHA-256) are quantum-resistant at these sizes; they are not “post-quantum” in the asymmetric sense.
 
 ## What is protected

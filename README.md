@@ -18,7 +18,6 @@
 
 - **Private**: files and messages go straight between browsers. Secure links are encrypted end-to-end with post-quantum hybrid encryption; the server never sees them.
 - **Post-quantum**: every file, file name and room message is sealed with AES-256-GCM under keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake. There is no classical-only fallback.
-- **Verified links**: a 256-bit key in the link, never sent to the server, authenticates the room. Links without the key show a neutral **Room ID only** status. This is normal when you open your own room ID on another device, or a trusted colleague shares it; the modal explains that the host isn’t confirmed.
 - **Any file size**: files stream to disk as they arrive, so memory stays low.
 - **Checked on arrival**: every file is verified with SHA-256 when it lands.
 - **Automatic resume**: interrupted transfers continue from the last byte saved.
@@ -27,6 +26,8 @@
 - **Works across networks**: direct connection when possible, automatic relay when not.
 - **No installs or accounts**: recipients just open a link. Rooms can have a password.
 - **Self-hosted**: one Docker image plus a TURN relay, started with one command.
+
+Security model and limits: [SECURITY.md](SECURITY.md).
 
 ## How it works
 
@@ -39,14 +40,6 @@
 
 <p align="center"><em>One minute: opening a room, sharing the link, sending files browser to browser,
 verified links, and resuming large transfers. Plays as an MP4 in your browser.</em></p>
-
-## Security
-
-FileSync encrypts file contents, file metadata, and room messages end-to-end with AES-256-GCM. Secure links derive keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake authenticated by the 256-bit room key in the URL fragment. The fragment is never sent to the signaling server. A peer or client that does not support the v2 protocol is refused; there is no plaintext fallback.
-
-A link without the key shows as **Room ID only** in the UI. That session is still PQ-encrypted, but it is **unauthenticated**: a malicious signaling server could sit in the middle, so FileSync marks it **Room ID only** (unverified) and does not include it in the end-to-end claim. Secure links are never silently downgraded to unverified links.
-
-The signaling server still sees connection metadata (IP addresses, SDP, ICE candidates, room id, and timing). Anyone with the full link is in the room, and the host can read room messages. The optional room password is an access check, not a key-derivation factor. See [SECURITY.md](SECURITY.md) for the exact claim and limits.
 
 ## Self-hosting
 
