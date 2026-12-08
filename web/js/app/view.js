@@ -578,10 +578,10 @@ export class View {
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
     $('verify-title').textContent = verified ? 'Verified link' : 'Room ID only';
-    $('verify-sub').textContent = verified ? 'Private, and the room is confirmed.' : 'Private, but the room isn’t confirmed.';
+    $('verify-sub').textContent = verified ? 'Encrypted, and the room is confirmed.' : 'Encrypted, but we can’t confirm it’s the real room.';
     $('verify-text').textContent = verified
-      ? 'The full link confirmed you’re connected to the real room. Your files and messages stay private.'
-      : 'The full link includes a secret code that confirms you’re connecting to the real room. This link doesn’t have it, so FileSync can’t rule out someone in the middle. Your files and messages are still private and encrypted.';
+      ? 'The full link confirmed it’s the real room. Your files and messages stay private between you and the room.'
+      : 'The full link includes a secret code that confirms it’s the real room. Without it, someone could be between you and the room. Your files and messages are still encrypted in transit.';
     $('verify-use').hidden = verified;
     $('verify-examples').hidden = verified;
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';

@@ -73,7 +73,7 @@ try {
   await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
   assert((await missing.p.textContent('#verify-title')) === 'Room ID only', 'room-ID pill must open the explainer');
   const examples = await missing.p.textContent('#verify-examples');
-  assert(examples.includes('Room ID only') && examples.includes('Full link') && examples.includes('opened it yourself') && examples.includes('colleague') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show the room-ID and full-link examples');
+  assert(examples.includes('Room ID only') && examples.includes('Full link') && examples.includes('opened it yourself') && examples.includes('someone you trust') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show the room-ID and full-link examples');
   await missing.p.click('#verify-dialog button[value="ok"]');
   console.log('keyless link joins as Room ID only with an explainer modal');
 
