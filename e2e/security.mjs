@@ -72,7 +72,7 @@ try {
   await missing.p.click('#verify-badge');
   await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
   assert((await missing.p.textContent('#verify-title')) === 'Unverified link', 'unverified pill must open the explainer');
-  assert((await missing.p.textContent('#verify-text')).includes('colleague'), 'explainer must give the trusted-sender example');
+  assert((await missing.p.textContent('#verify-examples')).includes('colleague'), 'explainer must give the trusted-sender example');
   await missing.p.click('#verify-dialog button[value="ok"]');
   console.log('keyless link joins as unverified with an explainer modal');
 
@@ -103,6 +103,7 @@ try {
   await guest.p.click('#verify-badge');
   await guest.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
   assert((await guest.p.textContent('#verify-title')) === 'Verified link', 'verified pill must open the explainer');
+  assert(await guest.p.isHidden('#verify-examples'), 'verified explainer must not show the unverified examples');
   await guest.p.click('#verify-dialog button[value="ok"]');
   console.log('verified link shows the verified explainer');
 

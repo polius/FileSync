@@ -289,7 +289,12 @@
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </header>
       <div class="dialog-body">
-        <p id="verify-text">This link doesn’t include the security key, so FileSync can’t confirm the host. Your session is still encrypted. If a colleague or someone you trust sent it, that’s fine. If it came from someone you don’t know, ask for the full link ending with <code>#…</code> before joining.</p>
+        <p id="verify-text">This link doesn’t include the security key, so FileSync can’t confirm the host. The session is still encrypted.</p>
+        <p class="verify-example-label" id="verify-example-label">For example</p>
+        <ul class="verify-examples" id="verify-examples">
+          <li><svg class="icon success-text"><use href="#i-check-lg"/></svg><span><strong>A colleague shares the room ID</strong> — you’re fine to continue.</span></li>
+          <li><svg class="icon"><use href="#i-info-circle"/></svg><span><strong>Someone you don’t know shares it</strong> — ask for the full link ending with <code>#…</code>.</span></li>
+        </ul>
       </div>
       <footer class="dialog-foot">
         <button class="btn primary" value="ok">Got it</button>

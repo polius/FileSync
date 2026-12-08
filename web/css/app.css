@@ -484,6 +484,12 @@ textarea { resize: none; display: block; }
 .dialog-sub { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .dialog-head .icon-btn { margin: -4px 0 0; }
 .dialog-body { display: grid; gap: 10px; padding: 20px 24px 0; }
+.verify-example-label { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.verify-examples { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.verify-examples li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.verify-examples .icon { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.verify-examples strong { color: var(--text); font-weight: 600; }
+
 .dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 24px; }
 .dialog-foot .btn { min-height: 42px; padding: 8px 20px; border-radius: 100px; }
 .dialog-foot .btn.danger-link { padding: 8px 4px; }

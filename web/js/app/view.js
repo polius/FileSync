@@ -580,8 +580,10 @@ export class View {
     $('verify-title').textContent = verified ? 'Verified link' : 'Unverified link';
     $('verify-sub').textContent = verified ? 'Encrypted and host confirmed.' : 'Encrypted, but the host isn’t confirmed.';
     $('verify-text').textContent = verified
-      ? 'The link included the security key, so FileSync confirmed the host. Files and messages are end-to-end encrypted with post-quantum hybrid encryption.'
-      : 'This link doesn’t include the security key, so FileSync can’t confirm the host. Your session is still encrypted. If a colleague or someone you trust sent it, that’s fine. If it came from someone you don’t know, ask for the full link ending with #… before joining.';
+      ? 'The security key confirmed the host. Files and messages are end-to-end encrypted.'
+      : 'This link doesn’t include the security key, so FileSync can’t confirm the host. The session is still encrypted.';
+    $('verify-example-label').hidden = verified;
+    $('verify-examples').hidden = verified;
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
     icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
     $('verify-dialog').showModal();
@@ -652,6 +654,7 @@ export class View {
       const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
       icon.append(use);
       const label = document.createElement('span');
+      let showIcon = true;
       if (room.authenticated) {
         vb.className = 'pill pill-action ok';
         use.setAttribute('href', '#i-shield-fill-check');
@@ -659,16 +662,17 @@ export class View {
         vb.title = 'How this link is protected';
       } else if (!room.hasKey) {
         vb.className = 'pill pill-action unverified';
-        use.setAttribute('href', '#i-shield-shaded');
         label.textContent = 'Unverified';
         vb.title = 'What Unverified means';
+        showIcon = false;
       } else {
         vb.className = 'pill pill-action';
         use.setAttribute('href', '#i-info-circle');
         label.textContent = 'Securing…';
         vb.title = 'How this link is protected';
       }
-      vb.append(icon, label);
+      if (showIcon) vb.append(icon);
+      vb.append(label);
     }
     $('password-badge').hidden = !room.secured;
     $('password-btn').hidden = !room.isHost;
