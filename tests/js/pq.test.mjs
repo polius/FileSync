@@ -46,6 +46,18 @@ test('the handshake derives equal control keys and confirms both roles', () => {
   assert.deepEqual(openJson(a, fromB), { t: 'text', body: 'hello from bob' });
 });
 
+test('keyless links still encrypt, but never interoperate with secure links', () => {
+  const open = handshake(null);
+  assert.equal(open.a.verifyConfirm(open.responderTag, 'responder'), true);
+  assert.equal(open.b.verifyConfirm(open.initiatorTag, 'initiator'), true);
+  const frame = sealJson(open.a, { t: 'text', body: 'open but encrypted' });
+  assert.deepEqual(openJson(open.b, frame), { t: 'text', body: 'open but encrypted' });
+
+  const secure = handshake(randomBytes(32));
+  const cross = sealJson(secure.a, { t: 'text', body: 'must not decrypt' });
+  assert.throws(() => open.b.openControl(cross), /pq:/);
+});
+
 test('a different room secret cannot confirm the peer', () => {
   const { a, b, initiatorTag, responderTag } = (() => {
     const a = new LinkCrypto({ initiator: true, localId: 'alice', remoteId: 'bob', linkId: 'l', roomSecret: new Uint8Array(32).fill(1) });

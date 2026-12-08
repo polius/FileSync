@@ -124,6 +124,10 @@ export class View {
       session.set('filesync.insecureDismissed', '1');
     });
     $('error-retry').addEventListener('click', () => location.reload());
+    $('error-continue').addEventListener('click', () => {
+      session.set(`filesync.unverified.${this.#room.roomId}`, '1');
+      location.reload();
+    });
 
     // Share
     // The box shows the link up to the room code, which is easy to type; copying (button or
@@ -550,7 +554,9 @@ export class View {
     if (room.phase === 'error') {
       $('error-title').textContent = room.error.title;
       $('error-detail').textContent = room.error.detail;
-      $('error-retry').hidden = room.error.code === 'no-webrtc' || room.error.code === 'missing-key';
+      const missingKey = room.error.code === 'missing-key';
+      $('error-retry').hidden = room.error.code === 'no-webrtc' || missingKey;
+      $('error-continue').hidden = !missingKey;
       document.title = `${room.error.title} · FileSync`;
     }
     if (room.phase !== 'ready') return;
@@ -569,6 +575,7 @@ export class View {
     else if (!room.isHost && room.phase === 'ready' && room.hostLink === 'reconnecting') text = 'Lost connection to the host. Reconnecting…';
     $('conn-banner').hidden = !text;
     if (text) $('conn-banner-text').textContent = text;
+    $('unverified-banner').hidden = room.isHost || room.hasKey || room.phase !== 'ready';
   }
 
   #renderJoining() {
@@ -634,11 +641,16 @@ export class View {
       const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
       icon.append(use);
       const label = document.createElement('span');
-      if (room.verified) {
+      if (room.authenticated) {
         vb.className = 'pill ok';
         use.setAttribute('href', '#i-shield-fill-check');
         label.textContent = 'Verified';
         vb.title = 'The link’s security key confirmed that you’re connected directly to the host, with nobody in between.';
+      } else if (!room.hasKey) {
+        vb.className = 'pill warn';
+        use.setAttribute('href', '#i-exclamation-triangle-fill');
+        label.textContent = 'Unverified';
+        vb.title = 'This link has no security key. The session is encrypted, but FileSync cannot verify the host.';
       } else {
         vb.className = 'pill';
         use.setAttribute('href', '#i-info-circle');
@@ -658,7 +670,7 @@ export class View {
     const tpl = $('person-tpl');
     const members = [...room.members.values()].sort((a, b) => (b.isHost - a.isHost) || (b.isMe - a.isMe) || a.name.localeCompare(b.name));
     // Rebuild only when the list changes, so the Change name button keeps focus mid-transfer.
-    const key = JSON.stringify([room.isHost, members.map((m) => [m.id, m.name, m.isHost, m.isMe, m.verified])]);
+    const key = JSON.stringify([room.isHost, members.map((m) => [m.id, m.name, m.isHost, m.isMe, m.verified, m.secure])]);
     if (key === this.#peopleKey) return;
     this.#peopleKey = key;
     const hadFocus = list.contains(document.activeElement);
@@ -670,7 +682,8 @@ export class View {
       li.querySelector('.role').setAttribute('aria-label', m.isHost ? 'Host' : 'Connected');
       li.querySelector('.role').setAttribute('role', 'img');
       li.querySelector('.person-name').textContent = m.isMe ? `${m.name} (You)` : m.name;
-      li.querySelector('.verified-tag').toggleAttribute('hidden', !(room.isHost && !m.isMe && m.verified));
+      li.querySelector('.verified-tag').toggleAttribute('hidden', !(room.isHost && !m.isMe && m.secure));
+      li.querySelector('.unverified-tag').toggleAttribute('hidden', m.isMe || m.secure);
       li.querySelector('.rename').hidden = !m.isMe;
       return li;
     });

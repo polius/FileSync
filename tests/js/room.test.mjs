@@ -35,6 +35,7 @@ function setup() {
       me: { id: opts.id || (opts.role === 'host' ? ROOM : `guest-${Math.random().toString(36).slice(2, 10)}`), token: opts.token || `tok-${Math.random()}`, name: opts.name },
       key: opts.key === undefined ? KEY : opts.key,
       verifier: opts.verifier || null,
+      allowUnverified: opts.allowUnverified === true,
       deps: {
         Signaling: hub.Signaling,
         Network: hub.Network,
@@ -77,6 +78,47 @@ test('guests join, everyone sees the same members, and the link is verified with
   await until(() => b.phase === 'error');
   assert.equal(b.error.code, 'missing-key');
   assert.equal(host.members.has(b.me.id), false);
+});
+
+test('a keyless guest can opt in, is marked unverified, and still talks to the host', async () => {
+  const { make, sinks } = setup();
+  const host = make({ role: 'host', name: 'Hana' });
+  await joined(host);
+  const g = make({ role: 'guest', name: 'Gus', key: null, allowUnverified: true });
+  await joined(g);
+  await until(() => host.members.size === 2);
+  assert.equal(g.hasKey, false);
+  assert.equal(host.members.get(g.me.id).secure, false);
+
+  const { bytes, entry } = fileEntry('hello.txt', 40_000);
+  host.addFiles([entry]);
+  const f = await until(() => [...g.files.values()][0]);
+  await g.download(f.id);
+  await until(() => f.status === 'done');
+  assert.deepEqual(sinks[0].bytes(), bytes);
+
+  g.sendText('hello from the unverified guest');
+  await until(() => host.texts.some((t) => t.body === 'hello from the unverified guest'));
+});
+
+test('secure and keyless guests can still transfer directly in open mode', async () => {
+  const { make, sinks } = setup();
+  const host = make({ role: 'host', name: 'Hana' });
+  await joined(host);
+  const a = make({ role: 'guest', name: 'Ann' });
+  const b = make({ role: 'guest', name: 'Bob', key: null, allowUnverified: true });
+  await joined(a);
+  await joined(b);
+  await until(() => host.members.size === 3 && a.members.size === 3 && b.members.size === 3);
+  assert.equal(host.members.get(a.me.id).secure, true);
+  assert.equal(host.members.get(b.me.id).secure, false);
+
+  const { bytes, entry } = fileEntry('mixed.bin', 60_000);
+  a.addFiles([entry]);
+  const f = await until(() => [...b.files.values()][0]);
+  await b.download(f.id);
+  await until(() => f.status === 'done');
+  assert.deepEqual(sinks[0].bytes(), bytes);
 });
 
 test('host files reach guests and download intact; the owner sees who received them', async () => {

@@ -43,7 +43,7 @@ export class PeerLink extends Emitter {
   state = 'connecting'; // connecting | open | down
   verified = false;
 
-  constructor({ net, localId, remoteId, linkId, initiator, key }) {
+  constructor({ net, localId, remoteId, linkId, initiator, key, secure = true }) {
     super();
     this.#net = net;
     this.localId = localId;
@@ -51,9 +51,11 @@ export class PeerLink extends Emitter {
     this.linkId = linkId;
     this.initiator = initiator;
     this.key = key || null;
-    // Every FileSync room has a key, so every signal must be authenticated. A peer that
-    // cannot produce a matching MAC is a man in the middle, not a network problem.
-    this.mustVerify = !!this.key;
+    // A secure link uses the room key for both the SDP MAC and the X-Wing transcript. An
+    // open link deliberately omits it: the payload is still PQ-encrypted, but unauthenticated.
+    this.useKey = !!this.key && secure;
+    this.mustVerify = this.useKey;
+    this.authenticated = false;
   }
 
   get pc() { return this.#pc; }
@@ -134,18 +136,19 @@ export class PeerLink extends Emitter {
   }
 
   async #mac(kind, sdp) {
-    return this.key ? linkMac(this.key, kind, this.localId, this.remoteId, this.linkId, sdp) : undefined;
+    return this.useKey ? linkMac(this.key, kind, this.localId, this.remoteId, this.linkId, sdp) : undefined;
   }
 
   async #acceptRemote(kind, payload) {
-    if (this.key) {
-      if (typeof payload.mac === 'string') {
-        const ok = await verifyLinkMac(this.key, kind, this.remoteId, this.localId, this.linkId, payload.sdp, payload.mac);
-        if (!ok) throw new Error('verification-failed');
-        this.verified = true;
-      } else if (this.mustVerify) {
-        throw new Error('verification-failed');
-      }
+    const hasMac = typeof payload.mac === 'string';
+    if (this.useKey) {
+      if (!hasMac) throw new Error('verification-failed');
+      const ok = await verifyLinkMac(this.key, kind, this.remoteId, this.localId, this.linkId, payload.sdp, payload.mac);
+      if (!ok) throw new Error('verification-failed');
+      this.verified = true;
+    } else if (hasMac) {
+      // A secure offer where this side expects open is a downgrade attempt, not a peer.
+      throw new Error('verification-failed');
     }
     await this.#pc.setRemoteDescription({ type: kind, sdp: payload.sdp });
     this.#remoteSet = true;
@@ -197,9 +200,11 @@ export class PeerLink extends Emitter {
   }
 
   #startHandshake() {
-    if (!this.key) throw new Error('missing-key');
-    const roomSecret = fromBase64Url(this.key);
-    if (roomSecret.length !== 32) throw new Error('missing-key');
+    let roomSecret = null;
+    if (this.useKey) {
+      roomSecret = fromBase64Url(this.key);
+      if (roomSecret.length !== 32) throw new Error('missing-key');
+    }
     this.#crypto = new LinkCrypto({
       initiator: this.initiator,
       localId: this.localId,
@@ -274,6 +279,7 @@ export class PeerLink extends Emitter {
     this.#queue = [];
     for (const msg of queued) if (!this.#sendSealed(msg)) break;
     if (this.state !== 'open') return;
+    this.authenticated = this.useKey && this.verified;
     this.emit('secure');
   }
 

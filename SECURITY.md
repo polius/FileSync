@@ -2,20 +2,25 @@
 
 ## Post-quantum claim
 
-FileSync encrypts file contents, file metadata, and room messages end-to-end with **AES-256-GCM** under keys derived from a **hybrid X-Wing handshake (X25519 + ML-KEM-768)** and a **256-bit room key**. The room key travels only in the URL fragment (`#<key>`), which browsers do not send to any server. A peer or client that does not support the v2 protocol is refused; there is no classical-only fallback.
+FileSync's **secure links** encrypt file contents, file metadata, and room messages end-to-end with **AES-256-GCM** under keys derived from a **hybrid X-Wing handshake (X25519 + ML-KEM-768)** and a **256-bit room key**. The room key travels only in the URL fragment (`#<key>`), which browsers do not send to any server. A peer or client that does not support the v2 protocol is refused; there is no classical-only fallback.
 
-All asymmetric key establishment for the payload is post-quantum. The symmetric primitives (AES-256, SHA-256, HKDF-SHA-256, HMAC-SHA-256) are quantum-resistant at these sizes; they are not “post-quantum” in the asymmetric sense.
+A link without the key can still be used after an explicit warning. That session is still PQ-encrypted, but it is **unauthenticated**: it is not covered by the end-to-end claim, a malicious signaling server could intercept it, and the UI marks it **Unverified**. Secure links are never silently downgraded to unverified links.
+
+All asymmetric key establishment for secure payload links is post-quantum. The symmetric primitives (AES-256, SHA-256, HKDF-SHA-256, HMAC-SHA-256) are quantum-resistant at these sizes; they are not “post-quantum” in the asymmetric sense.
 
 ## What is protected
 
-- File contents and their SHA-256 verification.
-- File names, folder paths, sizes, MIME types, and thumbnails.
-- Room control: membership, names, file catalog, messages, deletes, and transfer coordination.
+- File contents and their SHA-256 verification on secure links.
+- File names, folder paths, sizes, MIME types, and thumbnails on secure links.
+- Room control on secure links: membership, names, file catalog, messages, deletes, and transfer coordination.
 - The room password proof, which travels inside the encrypted control channel.
+
+Links without a key are still encrypted against passive recording, but they are not authenticated.
 
 ## What is not protected
 
 - **Signaling metadata.** The signaling server sees peer IP addresses, SDP, ICE candidates, the room id, and connection timing. It does not see the room key, file contents, file names, or messages.
+- **Keyless links are not end-to-end authenticated.** Without the key, an active signaling server or man in the middle can run separate X-Wing handshakes and read the session. The UI marks this **Unverified**.
 - **Room membership.** Anyone with the full secure link is in the room. Peer authentication is room-level, not identity-level.
 - **The host can read room messages.** The host relays chat and stores the recent history in memory for new joiners. This is not a host-blind group chat.
 - **Endpoint compromise.** A compromised browser, extension, operating system, or served JavaScript can read plaintext before encryption and after decryption.
@@ -56,8 +61,8 @@ A plaintext control message after the handshake, a bad tag, an unexpected sequen
 ### Cutover
 
 - The signaling server requires `register.v == 2` and rejects older clients.
-- Room links must contain a 43-character base64url key (32 bytes). A link without it is refused.
-- The old typed-room-code path is removed.
+- Secure links contain a 43-character base64url key (32 bytes). A link without it shows an explicit warning and requires the guest to opt into **Unverified** mode.
+- Secure peers never silently downgrade to unverified mode; a secure offer without a valid MAC fails.
 - The generated post-quantum bundle is pinned and committed under `web/js/vendors/pq.js`.
 
 ## Cryptographic dependencies

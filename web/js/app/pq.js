@@ -187,13 +187,13 @@ export class LinkCrypto {
   #ctl = null;
 
   constructor({ initiator, localId, remoteId, linkId, roomSecret }) {
-    if (roomSecret.length !== 32) fail('pq: bad room secret');
+    if (roomSecret != null && roomSecret.length !== 32) fail('pq: bad room secret');
     if (typeof localId !== 'string' || typeof remoteId !== 'string' || typeof linkId !== 'string') fail('pq: bad link ids');
     this.#initiator = !!initiator;
     this.#localId = localId;
     this.#remoteId = remoteId;
     this.#linkId = linkId;
-    this.#roomSecret = roomSecret.slice();
+    this.#roomSecret = roomSecret ? roomSecret.slice() : null;
   }
 
   get initiator() { return this.#initiator; }
@@ -273,8 +273,10 @@ export class LinkCrypto {
   #derive(sharedSecret) {
     const initiatorId = this.#initiator ? this.#localId : this.#remoteId;
     const responderId = this.#initiator ? this.#remoteId : this.#localId;
+    const mode = this.#roomSecret ? 'secure' : 'open';
     const transcript = [
       'FileSync/link/v2',
+      mode,
       initiatorId,
       responderId,
       this.#linkId,
@@ -284,7 +286,8 @@ export class LinkCrypto {
       toBase64Url(this.#ct),
     ].join('|');
     this.#transcript = sha256(utf8(transcript));
-    this.#prk = extract(sha256, concat(sharedSecret, this.#roomSecret), this.#transcript);
+    const ikm = this.#roomSecret ? concat(sharedSecret, this.#roomSecret) : sharedSecret;
+    this.#prk = extract(sha256, ikm, this.#transcript);
     const i2r = expand(sha256, this.#prk, utf8('i2r'), 32);
     const r2i = expand(sha256, this.#prk, utf8('r2i'), 32);
     this.#confirmKey = expand(sha256, this.#prk, utf8('confirm'), 32);

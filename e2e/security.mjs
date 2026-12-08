@@ -61,15 +61,28 @@ try {
   noKey.hash = '';
   const missing = await page(browser);
   await missing.p.goto(noKey.toString(), { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
-  assert((await roomError(missing.p)) === 'missing-key', 'link without a key must be refused');
-  console.log('missing key is refused');
+  assert((await roomError(missing.p)) === 'missing-key', 'link without a key must show the warning');
+  await missing.p.click('#error-continue');
+  await missing.p.waitForSelector('#room', { state: 'visible', timeout: TIMEOUT });
+  assert(await missing.p.evaluate(() => window.__filesync.room.hasKey === false && window.__filesync.room.authenticated === false), 'keyless join must be unverified');
+  assert(await missing.p.isVisible('#unverified-banner'), 'keyless room must show the unverified banner');
+  console.log('keyless link joins as unverified after opt-in');
 
+  const toKeyless = `to-keyless-${Date.now()}`;
+  const fromKeyless = `from-keyless-${Date.now()}`;
+  await host.p.evaluate((body) => window.__filesync.room.sendText(body), toKeyless);
+  assert(await waitFor(() => missing.p.evaluate((body) => window.__filesync.room.texts.some((t) => t.body === body), toKeyless)), 'keyless guest did not receive the host message');
+  await missing.p.evaluate((body) => window.__filesync.room.sendText(body), fromKeyless);
+  assert(await waitFor(() => host.p.evaluate((body) => window.__filesync.room.texts.some((t) => t.body === body), fromKeyless)), 'host did not receive the keyless guest message');
+  console.log('keyless messages crossed the sealed control channel');
+
+  const membersBeforeWrongKey = await host.p.evaluate(() => window.__filesync.room.members.size);
   const wrong = new URL(link);
   wrong.hash = 'A'.repeat(43);
   const bad = await page(browser);
   await bad.p.goto(wrong.toString(), { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
   assert((await roomError(bad.p)) === 'verification-failed', 'wrong key must fail the handshake');
-  assert((await host.p.evaluate(() => window.__filesync.room.members.size)) === 1, 'wrong-key guest must not join');
+  assert((await host.p.evaluate(() => window.__filesync.room.members.size)) === membersBeforeWrongKey, 'wrong-key guest must not join');
   console.log('wrong key is refused');
 
   const guest = await page(browser);

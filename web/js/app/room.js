@@ -36,7 +36,7 @@ const ERRORS = {
   'host-gone': { title: 'This room isn’t open', detail: 'The person who created it may have closed the page, or the link may be mistyped.' },
   'host-left': { title: 'The host closed the room', detail: 'Files shared in this room are no longer available.' },
   'verification-failed': { title: 'Security check failed', detail: 'The connection to the host could not be verified with the key in your link. Someone may be interfering with the connection. Ask the host for a new link.' },
-  'missing-key': { title: 'This link is missing its security key', detail: 'FileSync needs the complete secure link to encrypt the room. Ask the host for a new link instead of typing the room code by hand.' },
+  'missing-key': { title: 'This link has no security key', detail: 'You can continue without verification, but FileSync cannot prove who you are connecting to, and a malicious server could intercept the session. Ask the host for the secure link, or continue anyway.' },
   taken: { title: 'This room is open somewhere else', detail: 'The room link is already in use by another device or tab.' },
   replaced: { title: 'FileSync is open in another tab', detail: 'This room continued in a newer tab. Close this one, or reload to use it here.' },
   invalid: { title: 'Couldn’t connect', detail: 'The server rejected this session. Reload the page to try again.' },
@@ -73,6 +73,7 @@ export class Room extends Emitter {
   server = 'connecting';
   hostLink = 'connecting';     // guest only: connecting | open | reconnecting
   verified = false;            // guest only: link to host verified with the link key
+  authenticated = false;       // guest only: host link used the room key
   secured = false;
   me;
   members = new Map();         // id -> { id, name, verified, isHost, isMe }
@@ -87,6 +88,7 @@ export class Room extends Emitter {
   #signaling = null;
   #key;
   #verifier = null;            // host: PBKDF2 verifier of the room password
+  #allowUnverified;            // guest: user accepted a keyless link
   #guests = new Map();         // host: peerId -> { link, admitted, nonce }
   #authFails = [];
   #password = null;            // guest: room password, kept for reconnects (host reloads)
@@ -100,12 +102,13 @@ export class Room extends Emitter {
   #memberWaiters = new Set();
   #ended = false;
 
-  constructor({ role, roomId, me, key, verifier, deps }) {
+  constructor({ role, roomId, me, key, verifier, allowUnverified, deps }) {
     super();
     this.role = role;
     this.roomId = roomId;
     this.me = { id: me.id, name: me.name || generateName(), token: me.token };
     this.#key = key || null;
+    this.#allowUnverified = !!allowUnverified;
     this.#verifier = verifier || null;
     this.secured = !!verifier;
     this.#deps = deps;
@@ -125,10 +128,11 @@ export class Room extends Emitter {
   }
 
   start() {
-    if (!this.#key) return this.#fail('missing-key');
+    if (!this.#key && !this.#allowUnverified) return this.#fail('missing-key');
     if (typeof RTCPeerConnection === 'undefined') return this.#fail('no-webrtc');
+    this.authenticated = !!this.#key;
     this.#signaling = new this.#deps.Signaling(this.me.id, this.me.token);
-    this.#net = new this.#deps.Network({ signaling: this.#signaling, key: this.#key, accept: (id) => this.#acceptInbound(id) });
+    this.#net = new this.#deps.Network({ signaling: this.#signaling, key: this.#key, accept: (id, payload) => this.#acceptInbound(id, payload) });
     this.#net.on('link', (link) => this.#onLink(link, false));
     this.#signaling.on('state', (s) => { this.server = s; this.#changed(); });
     this.#signaling.on('fatal', (code) => this.#fail(code));
@@ -138,7 +142,7 @@ export class Room extends Emitter {
       if (!this.isHost && this.hostLink !== 'open') this.#dialHost();
       this.#changed();
     });
-    this.members.set(this.me.id, { id: this.me.id, name: this.me.name, verified: false, isHost: this.isHost, isMe: true });
+    this.members.set(this.me.id, { id: this.me.id, name: this.me.name, verified: false, secure: !!this.#key, isHost: this.isHost, isMe: true });
     if (!this.isHost) this.phase = 'joining';
     this.#signaling.start();
     this.#changed();
@@ -426,16 +430,29 @@ export class Room extends Emitter {
     return this.isHost ? [...this.#guests.keys()] : [this.hostId, ...[...this.members.keys()].filter((id) => id !== this.me.id && id !== this.hostId)];
   }
 
-  async #acceptInbound(remoteId) {
-    if (this.#ended) return false;
-    if (this.isHost) return this.#guests.size < 255;
-    if (remoteId === this.hostId) return false;      // the host never dials guests
-    if (this.members.has(remoteId)) return true;
+  async #acceptInbound(remoteId, payload = {}) {
+    if (this.#ended) return { allowed: false, secure: false };
+    const hasMac = typeof payload.mac === 'string';
+    if (this.isHost) {
+      if (this.#guests.size >= 255) return { allowed: false, secure: false };
+      // A secure guest proves it with a MAC; a keyless guest is explicitly open.
+      return { allowed: true, secure: hasMac };
+    }
+    if (remoteId === this.hostId) return { allowed: false, secure: false }; // the host never dials guests
+    const decide = () => {
+      const member = this.members.get(remoteId);
+      if (!member) return { allowed: false, secure: false };
+      const secure = !!this.#key && member.secure === true;
+      // Never silently downgrade a secure peer, and never accept a secure claim from a keyless one.
+      if (secure !== hasMac) return { allowed: false, secure: false };
+      return { allowed: true, secure };
+    };
+    if (this.members.has(remoteId)) return decide();
     // A newcomer may dial before our member list includes them; wait briefly.
     return new Promise((resolve) => {
-      const waiter = () => { if (this.members.has(remoteId)) { cleanup(); resolve(true); } };
+      const waiter = () => { if (this.members.has(remoteId)) { cleanup(); resolve(decide()); } };
       const cleanup = () => { clearTimeout(timer); this.#memberWaiters.delete(waiter); };
-      const timer = setTimeout(() => { cleanup(); resolve(false); }, this.#t.memberWaitMs);
+      const timer = setTimeout(() => { cleanup(); resolve({ allowed: false, secure: false }); }, this.#t.memberWaitMs);
       this.#memberWaiters.add(waiter);
     });
   }
@@ -447,15 +464,21 @@ export class Room extends Emitter {
     link.on('channel', (ch) => this.#onChannel(link, ch));
     link.on('down', (reason) => this.#onLinkDown(link, reason));
     if (this.isHost) {
-      this.#guests.set(link.remoteId, { link, admitted: false, nonce: null });
+      this.#guests.set(link.remoteId, { link, admitted: false, nonce: null, secure: false });
       // A guest that never says hello within 15 s is dropped.
       setTimeout(() => { const g = this.#guests.get(link.remoteId); if (g?.link === link && !g.admitted && !g.nonce) link.close('no-hello'); }, 15_000);
     } else if (outgoing && link.remoteId === this.hostId) {
       link.on('open', () => {
         this.hostLink = 'open';
         this.verified = link.verified;
+        this.authenticated = link.authenticated;
         this.#hostDownSince = 0;
         link.send({ t: 'hello', proto: PROTO, name: this.me.name });
+        this.#changed();
+      });
+      link.on('secure', () => {
+        this.verified = link.verified;
+        this.authenticated = link.authenticated;
         this.#changed();
       });
     }
@@ -466,7 +489,7 @@ export class Room extends Emitter {
     const existing = this.#net.link(this.hostId);
     if (existing) return;
     this.#dialing = true;
-    const link = this.#net.connect(this.hostId);
+    const link = this.#net.connect(this.hostId, { secure: !!this.#key });
     this.#onLink(link, true);
     link.on('down', () => { this.#dialing = false; });
     link.on('open', () => { this.#dialing = false; });
@@ -614,7 +637,8 @@ export class Room extends Emitter {
   #admit(link, g) {
     g.admitted = true;
     g.nonce = null;
-    this.members.set(link.remoteId, { id: link.remoteId, name: g.name || 'Someone', verified: link.verified, isHost: false, isMe: false });
+    g.secure = !!link.authenticated;
+    this.members.set(link.remoteId, { id: link.remoteId, name: g.name || 'Someone', verified: link.verified, secure: g.secure, isHost: false, isMe: false });
     link.send({
       t: 'welcome',
       proto: PROTO,
@@ -625,7 +649,7 @@ export class Room extends Emitter {
       secured: this.secured,
     });
     this.#broadcastMembers(link.remoteId);
-    this.#toast(`${g.name || 'Someone'} joined.`, 'info');
+    this.#toast(g.secure ? `${g.name || 'Someone'} joined.` : `${g.name || 'Someone'} joined without a secure link.`, g.secure ? 'info' : 'warn');
     this.#changed();
   }
 
@@ -645,7 +669,7 @@ export class Room extends Emitter {
   }
 
   #memberList() {
-    return [...this.members.values()].map((m) => ({ id: m.id, name: m.name, verified: m.verified }));
+    return [...this.members.values()].map((m) => ({ id: m.id, name: m.name, verified: m.verified, secure: m.secure === true }));
   }
 
   // Files the host lists for others: its own shared files plus files other guests share.
@@ -756,7 +780,7 @@ export class Room extends Emitter {
     const before = new Set(this.members.keys());
     const next = new Map();
     for (const m of list) {
-      next.set(m.id, { id: m.id, name: m.name, verified: m.verified, isHost: m.id === this.hostId, isMe: m.id === this.me.id });
+      next.set(m.id, { id: m.id, name: m.name, verified: m.verified, secure: m.secure === true, isHost: m.id === this.hostId, isMe: m.id === this.me.id });
     }
     if (!next.has(this.me.id)) next.set(this.me.id, this.members.get(this.me.id));
     next.get(this.me.id).name = this.me.name;
@@ -918,7 +942,9 @@ export class Room extends Emitter {
   #request(dl) {
     const f = dl.file;
     if (!this.members.has(f.owner)) return this.#finishDownload(dl, 'owner-left');
-    const link = f.owner === this.hostId && !this.isHost ? this.#net.link(this.hostId) : this.#net.connect(f.owner);
+    const owner = this.members.get(f.owner);
+    const secure = !!this.#key && owner?.secure === true;
+    const link = f.owner === this.hostId && !this.isHost ? this.#net.link(this.hostId) : this.#net.connect(f.owner, { secure });
     if (!link) return this.#resume(dl, false);
     this.#onLink(link, true);
     const xfer = randomId();

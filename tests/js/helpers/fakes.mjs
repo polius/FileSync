@@ -79,6 +79,7 @@ class FakeLink extends Emitter {
     this.remoteId = remoteId;
     this.initiator = initiator;
     this.verified = verified;
+    this.authenticated = verified;
     this.key = key || null;
     this.state = 'connecting';
     this.peer = null;
@@ -93,8 +94,7 @@ class FakeLink extends Emitter {
     return true;
   }
   transferCipher(xferId, role) {
-    if (!this.key) throw new Error('link-not-secure');
-    const seed = fromBase64Url(this.key);
+    const seed = this.authenticated && this.key ? fromBase64Url(this.key) : new Uint8Array(32);
     if (seed.length !== 32) throw new Error('bad room key');
     return transferCipherFromSeed(seed, xferId, role);
   }
@@ -108,6 +108,7 @@ class FakeLink extends Emitter {
   open() {
     this.state = 'open';
     this.emit('open');
+    setTimeout(() => { if (this.state === 'open') this.emit('secure'); }, 0);
   }
   close(reason = 'closed') {
     if (this.state === 'down') return;
@@ -161,18 +162,23 @@ export class Hub {
         const l = this.links.get(id);
         return l && l.state !== 'down' ? l : null;
       }
-      connect(remoteId) {
+      connect(remoteId, { secure = true } = {}) {
         const existing = this.link(remoteId);
         if (existing) return existing;
         const remote = hub.nets.get(remoteId);
-        const verified = !!(this.key && remote?.key && this.key === remote.key);
-        const mine = new FakeLink(this.localId, remoteId, true, verified, this.key);
+        const wantSecure = !!secure && !!this.key;
+        const mac = wantSecure ? 'test-mac' : undefined;
+        const mine = new FakeLink(this.localId, remoteId, true, false, null);
         this.track(mine);
         setTimeout(async () => {
           if (!remote || hub.offline.has(remoteId)) return mine.close('unavailable');
-          const ok = await remote.accept(this.localId);
-          if (!ok) return mine.close('rejected');
-          const theirs = new FakeLink(remoteId, this.localId, false, verified, remote.key);
+          const decision = await remote.accept(this.localId, { mac });
+          const allowed = decision === true || !!(decision && decision.allowed);
+          if (!allowed) return mine.close('rejected');
+          const verified = decision && typeof decision === 'object' ? decision.secure === true : wantSecure;
+          mine.authenticated = mine.verified = verified;
+          mine.key = verified ? this.key : null;
+          const theirs = new FakeLink(remoteId, this.localId, false, verified, verified ? remote.key : null);
           mine.peer = theirs;
           theirs.peer = mine;
           remote.track(theirs);
