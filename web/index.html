@@ -289,12 +289,19 @@
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </header>
       <div class="dialog-body">
-        <p id="verify-text">This link doesn’t include the security key, so FileSync can’t confirm the host. The session is still encrypted.</p>
-        <p class="verify-example-label" id="verify-example-label">For example</p>
-        <ul class="verify-examples" id="verify-examples">
-          <li><svg class="icon success-text"><use href="#i-check-lg"/></svg><span><strong>A colleague shares the room ID</strong> — you’re fine to continue.</span></li>
-          <li><svg class="icon"><use href="#i-info-circle"/></svg><span><strong>Someone you don’t know shares it</strong> — ask for the full link ending with <code>#…</code>.</span></li>
-        </ul>
+        <p id="verify-text">A security key proves that the person you’re connecting to is really the person who created the room. This link doesn’t include one, so FileSync can’t do that check. Your session is still encrypted.</p>
+        <div class="verify-examples" id="verify-examples">
+          <div class="verify-example">
+            <span class="verify-example-label">No key</span>
+            <code>https://filesync.example/abc-defg-hij</code>
+            <span class="verify-example-note">Unverified. Fine if a colleague or someone you trust shared it.</span>
+          </div>
+          <div class="verify-example">
+            <span class="verify-example-label ok">With key</span>
+            <code>https://filesync.example/abc-defg-hij#UPqvySNSnCycnXrtlFONE-aGdTjLJsVbu_485f76INQ</code>
+            <span class="verify-example-note">Verified. Use this if the sender is someone you don’t know.</span>
+          </div>
+        </div>
       </div>
       <footer class="dialog-foot">
         <button class="btn primary" value="ok">Got it</button>

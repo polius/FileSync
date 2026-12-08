@@ -580,9 +580,8 @@ export class View {
     $('verify-title').textContent = verified ? 'Verified link' : 'Unverified link';
     $('verify-sub').textContent = verified ? 'Encrypted and host confirmed.' : 'Encrypted, but the host isn’t confirmed.';
     $('verify-text').textContent = verified
-      ? 'The security key confirmed the host. Files and messages are end-to-end encrypted.'
-      : 'This link doesn’t include the security key, so FileSync can’t confirm the host. The session is still encrypted.';
-    $('verify-example-label').hidden = verified;
+      ? 'The security key confirmed the person who created the room. Files and messages are end-to-end encrypted.'
+      : 'A security key proves that the person you’re connecting to is really the person who created the room. This link doesn’t include one, so FileSync can’t do that check. Your session is still encrypted.';
     $('verify-examples').hidden = verified;
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
     icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
