@@ -577,8 +577,8 @@ export class View {
     const verified = room.authenticated;
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
-    $('verify-title').textContent = verified ? 'Verified link' : 'Private link';
-    $('verify-sub').textContent = verified ? 'Private, and the room creator is confirmed.' : 'Room ID only. Files and messages are still private.';
+    $('verify-title').textContent = verified ? 'Verified link' : 'Room ID only';
+    $('verify-sub').textContent = verified ? 'Private, and the room creator is confirmed.' : 'Files and messages are still private.';
     $('verify-text').textContent = verified
       ? 'The full link confirmed the person who created the room. Your files and messages stay private between you and the room.'
       : 'The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so that extra check isn’t available. Your files and messages are still private.';
@@ -660,8 +660,8 @@ export class View {
         label.textContent = 'Verified';
         vb.title = 'How this link is protected';
       } else if (!room.hasKey) {
-        vb.className = 'pill pill-action unverified';
-        label.textContent = 'Private';
+        vb.className = 'pill pill-action room-id';
+        label.textContent = 'Room ID only';
         vb.title = 'What this link means';
         showIcon = false;
       } else {

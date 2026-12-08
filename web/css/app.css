@@ -283,10 +283,10 @@ textarea { resize: none; display: block; }
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 20px; border: 1.5px solid var(--border); font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: default; }
 .pill .icon { width: 13px; height: 13px; }
 .pill.ok { color: var(--success-text); border-color: color-mix(in srgb, var(--success-text) 45%, transparent); background: color-mix(in srgb, var(--success-text) 7%, transparent); }
-.pill.unverified { color: var(--muted); border-color: var(--border); background: var(--surface-head); }
+.pill.room-id { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 35%, transparent); background: color-mix(in srgb, var(--primary) 7%, transparent); }
 .pill-action { cursor: pointer; font: inherit; transition: background-color 0.15s ease, border-color 0.15s ease; }
 .pill-action:hover { border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
-.pill-action.unverified:hover { color: var(--text); border-color: var(--muted); }
+.pill-action.room-id:hover { color: var(--primary-hover); border-color: currentColor; }
 .pill-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .share-title { font-size: 17px; font-weight: 500; line-height: 1.5; color: var(--text); }
