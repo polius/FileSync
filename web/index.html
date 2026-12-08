@@ -285,9 +285,16 @@
       </div>
       <form method="dialog"><button class="icon-btn" aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button></form>
     </header>
-    <div class="messages-body" id="messages-body">
-      <ul class="texts" id="texts"></ul>
-      <p class="texts-empty" id="texts-empty"><svg class="icon"><use href="#i-chat-left-text"/></svg><span>No messages yet. Send a note or a link to everyone here.</span></p>
+    <div class="messages-stage">
+      <div class="messages-body" id="messages-body">
+        <ul class="texts" id="texts"></ul>
+        <p class="texts-empty" id="texts-empty"><svg class="icon"><use href="#i-chat-left-text"/></svg><span>No messages yet. Send a note or a link to everyone here.</span></p>
+      </div>
+      <div class="message-status" id="message-status" role="status" aria-live="polite" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-trash3" id="message-status-icon"/></svg>
+        <span id="message-status-text"></span>
+        <button type="button" class="message-status-action" id="message-status-action" hidden>Undo</button>
+      </div>
     </div>
     <form class="composer" id="text-form">
       <label class="visually-hidden" for="text-input">Message to everyone in the room</label>
