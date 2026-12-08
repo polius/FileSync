@@ -71,7 +71,7 @@ try {
   assert((await missing.p.textContent('#verify-badge')).includes('Unverified'), 'keyless room must show the Unverified pill');
   await missing.p.click('#verify-badge');
   await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
-  assert((await missing.p.textContent('#verify-title')) === 'This room is unverified', 'unverified pill must open the explainer');
+  assert((await missing.p.textContent('#verify-title')) === 'Unverified link', 'unverified pill must open the explainer');
   await missing.p.click('#verify-dialog button[value="ok"]');
   console.log('keyless link joins as unverified with an explainer modal');
 
@@ -101,7 +101,7 @@ try {
   assert((await guest.p.textContent('#verify-badge')).includes('Verified'), 'valid guest must show the Verified pill');
   await guest.p.click('#verify-badge');
   await guest.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
-  assert((await guest.p.textContent('#verify-title')) === 'This room is verified', 'verified pill must open the explainer');
+  assert((await guest.p.textContent('#verify-title')) === 'Verified link', 'verified pill must open the explainer');
   await guest.p.click('#verify-dialog button[value="ok"]');
   console.log('verified link shows the verified explainer');
 

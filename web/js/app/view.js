@@ -577,13 +577,13 @@ export class View {
     const verified = room.authenticated;
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
-    $('verify-title').textContent = verified ? 'This room is verified' : 'This room is unverified';
-    $('verify-sub').textContent = verified ? 'End-to-end encrypted to the host.' : 'Encrypted, but not authenticated.';
+    $('verify-title').textContent = verified ? 'Verified link' : 'Unverified link';
+    $('verify-sub').textContent = verified ? 'Encrypted end-to-end with the host.' : 'Encrypted, but the host isn’t verified.';
     $('verify-text').textContent = verified
       ? 'The security key in your link confirmed you’re connected directly to the host. Files and messages are end-to-end encrypted with post-quantum hybrid encryption.'
-      : 'This link has no security key. FileSync can’t prove who you’re connected to, so a malicious server could intercept the session. Ask the host for the secure link — the one ending with #… — to get end-to-end protection.';
+      : 'This link is missing the security key, so FileSync can’t verify the host. Your session is still encrypted. For end-to-end protection, use the full link the host shared — the one ending with #….';
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon warn-text';
-    icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-exclamation-triangle-fill');
+    icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
     $('verify-dialog').showModal();
   }
 
@@ -638,7 +638,9 @@ export class View {
       document.title = 'FileSync · Room';
       dot.className = `dot ${reconnecting ? 'wait' : 'ok'}`;
       $('status-text').textContent = reconnecting ? 'Reconnecting to the host…' : `Connected to ${host?.name || 'the host'}`;
-      $('share-title').textContent = 'You’re in the room. Invite more devices with this secure link.';
+      $('share-title').textContent = room.hasKey
+        ? 'You’re in the room. Invite more devices with this secure link.'
+        : 'You’re in the room. Invite more devices with this link.';
     }
 
     const vb = $('verify-badge');
@@ -654,17 +656,17 @@ export class View {
         vb.className = 'pill pill-action ok';
         use.setAttribute('href', '#i-shield-fill-check');
         label.textContent = 'Verified';
-        vb.title = 'How this room is protected';
+        vb.title = 'How this link is protected';
       } else if (!room.hasKey) {
         vb.className = 'pill pill-action warn';
-        use.setAttribute('href', '#i-exclamation-triangle-fill');
+        use.setAttribute('href', '#i-shield-shaded');
         label.textContent = 'Unverified';
-        vb.title = 'How this room is protected';
+        vb.title = 'What Unverified means';
       } else {
         vb.className = 'pill pill-action';
         use.setAttribute('href', '#i-info-circle');
         label.textContent = 'Securing…';
-        vb.title = 'How this room is protected';
+        vb.title = 'How this link is protected';
       }
       vb.append(icon, label);
     }
