@@ -578,11 +578,11 @@ export class View {
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
     $('verify-title').textContent = verified ? 'Verified link' : 'Unverified link';
-    $('verify-sub').textContent = verified ? 'Encrypted end-to-end with the host.' : 'Encrypted, but the host isn’t verified.';
+    $('verify-sub').textContent = verified ? 'Encrypted and host confirmed.' : 'Encrypted, but the host isn’t confirmed.';
     $('verify-text').textContent = verified
-      ? 'The security key in your link confirmed you’re connected directly to the host. Files and messages are end-to-end encrypted with post-quantum hybrid encryption.'
-      : 'This link is missing the security key, so FileSync can’t verify the host. Your session is still encrypted. For end-to-end protection, use the full link the host shared — the one ending with #….';
-    wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon warn-text';
+      ? 'The link included the security key, so FileSync confirmed the host. Files and messages are end-to-end encrypted with post-quantum hybrid encryption.'
+      : 'This link doesn’t include the security key, so FileSync can’t confirm the host. Your session is still encrypted. If a colleague or someone you trust sent it, that’s fine. If it came from someone you don’t know, ask for the full link ending with #… before joining.';
+    wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
     icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
     $('verify-dialog').showModal();
   }
@@ -658,7 +658,7 @@ export class View {
         label.textContent = 'Verified';
         vb.title = 'How this link is protected';
       } else if (!room.hasKey) {
-        vb.className = 'pill pill-action warn';
+        vb.className = 'pill pill-action unverified';
         use.setAttribute('href', '#i-shield-shaded');
         label.textContent = 'Unverified';
         vb.title = 'What Unverified means';

@@ -281,15 +281,15 @@
   <dialog id="verify-dialog" class="dialog" aria-labelledby="verify-title" aria-describedby="verify-text">
     <form method="dialog">
       <header class="dialog-head">
-        <span class="dialog-icon warn-text" id="verify-icon-wrap" aria-hidden="true"><svg class="icon"><use id="verify-icon" href="#i-shield-shaded"/></svg></span>
+        <span class="dialog-icon" id="verify-icon-wrap" aria-hidden="true"><svg class="icon"><use id="verify-icon" href="#i-shield-shaded"/></svg></span>
         <div class="dialog-titles">
           <h2 id="verify-title">Unverified link</h2>
-          <p class="dialog-sub" id="verify-sub">Encrypted, but the host isn’t verified.</p>
+          <p class="dialog-sub" id="verify-sub">Encrypted, but the host isn’t confirmed.</p>
         </div>
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </header>
       <div class="dialog-body">
-        <p id="verify-text">This link is missing the security key, so FileSync can’t verify the host. Your session is still encrypted. For end-to-end protection, use the full link the host shared — the one ending with <code>#…</code>.</p>
+        <p id="verify-text">This link doesn’t include the security key, so FileSync can’t confirm the host. Your session is still encrypted. If a colleague or someone you trust sent it, that’s fine. If it came from someone you don’t know, ask for the full link ending with <code>#…</code> before joining.</p>
       </div>
       <footer class="dialog-foot">
         <button class="btn primary" value="ok">Got it</button>
