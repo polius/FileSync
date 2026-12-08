@@ -73,7 +73,7 @@ try {
   await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
   assert((await missing.p.textContent('#verify-title')) === 'Unverified link', 'unverified pill must open the explainer');
   const examples = await missing.p.textContent('#verify-examples');
-  assert(examples.includes('colleague') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show links with and without the key');
+  assert(examples.includes('Room ID only') && examples.includes('Full link') && examples.includes('colleague') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show the room-ID and full-link examples');
   await missing.p.click('#verify-dialog button[value="ok"]');
   console.log('keyless link joins as unverified with an explainer modal');
 

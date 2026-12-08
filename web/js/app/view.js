@@ -578,10 +578,10 @@ export class View {
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
     $('verify-title').textContent = verified ? 'Verified link' : 'Unverified link';
-    $('verify-sub').textContent = verified ? 'Encrypted and host confirmed.' : 'Encrypted, but the host isn’t confirmed.';
+    $('verify-sub').textContent = verified ? 'Private, and the room creator is confirmed.' : 'Private, but we can’t confirm who created this room.';
     $('verify-text').textContent = verified
-      ? 'The security key confirmed the person who created the room. Files and messages are end-to-end encrypted.'
-      : 'A security key proves that the person you’re connecting to is really the person who created the room. This link doesn’t include one, so FileSync can’t do that check. Your session is still encrypted.';
+      ? 'The full link confirmed the person who created the room. Your files and messages stay private between you and the room.'
+      : 'The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so FileSync can’t confirm it. Your files and messages are still private.';
     $('verify-examples').hidden = verified;
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
     icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
