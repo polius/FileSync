@@ -17,7 +17,7 @@
 ## Features
 
 - **Private**: files and messages go straight between browsers. Secure links are encrypted end-to-end with post-quantum hybrid encryption; the server never sees them.
-- **Post-quantum**: every file, file name and room message is sealed with AES-256-GCM under keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake. There is no classical-only fallback.
+- **Post-quantum**: every file, file name and room message is sealed with AES-256-GCM under keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake.
 - **Any file size**: files stream to disk as they arrive, so memory stays low.
 - **Checked on arrival**: every file is verified with SHA-256 when it lands.
 - **Automatic resume**: interrupted transfers continue from the last byte saved.
