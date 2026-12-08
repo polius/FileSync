@@ -102,10 +102,6 @@
         <span class="spinner" aria-hidden="true"></span>
         <p id="conn-banner-text">Reconnecting…</p>
       </div>
-      <div class="banner warn" id="unverified-banner" hidden>
-        <svg class="icon"><use href="#i-exclamation-triangle-fill"/></svg>
-        <p>This room is unverified. The link has no security key, so FileSync cannot prove who you are connected to and a malicious server could intercept the session. Ask the host for the secure link for end-to-end protection.</p>
-      </div>
     </div>
 
     <noscript><section class="box panel"><p class="panel-title">FileSync needs JavaScript</p><p>Turn on JavaScript to send and receive files.</p></section></noscript>
@@ -118,7 +114,7 @@
       <p>FileSync sends files from one device to many in real time. Open a room, share the link or QR code, and anyone who joins can send and receive files. No accounts, no installs, and no size limit.</p>
       <h2 class="about-sub"><svg class="icon"><use href="#i-layers"/></svg>Under the hood</h2>
       <p>Files travel directly between browsers over <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API" target="_blank" rel="noopener">WebRTC</a>, encrypted in transit. The server only helps devices find each other. When a direct path isn’t possible, an encrypted relay passes the data along without being able to read it.</p>
-      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM. Links without the key still work after a warning, but are marked <strong>Unverified</strong>: FileSync cannot protect those sessions from an active server. The server only helps devices find each other.</p>
+      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM. Links without the key join in <strong>Unverified</strong> mode; the Unverified pill explains what that means. FileSync cannot protect those sessions from an active server. The server only helps devices find each other.</p>
       <p>Every file is checked with SHA-256 when it arrives, and interrupted transfers continue from where they stopped.</p>
       <figure class="comic">
         <img id="comic" src="/assets/comic.png?v=__APP_VERSION__" width="456" height="616" loading="lazy" alt="xkcd comic: sending a file in 2011 still means emailing, FTP or a USB stick, and early adopters are still figuring it out.">
@@ -153,7 +149,6 @@
       <h1 class="panel-title danger-text"><svg class="icon"><use href="#i-exclamation-circle-fill"/></svg><span id="error-title"></span></h1>
       <p class="muted" id="error-detail"></p>
       <div class="actions">
-        <button type="button" class="pill-btn primary" id="error-continue" hidden><svg class="icon"><use href="#i-exclamation-triangle-fill"/></svg><span>Continue without verification</span></button>
         <button type="button" class="pill-btn primary" id="error-retry"><svg class="icon"><use href="#i-arrow-clockwise"/></svg><span>Try again</span></button>
         <a class="pill-btn secondary" href="/"><svg class="icon big"><use href="#i-plus"/></svg><span>Start a new room</span></a>
         <a class="text-link" href="/test.html">Check my connection</a>
@@ -170,7 +165,7 @@
         <div class="share-main">
           <div class="status-row">
             <p class="status" id="status" role="status"><span class="dot" id="status-dot"><svg class="icon"><use href="#i-lightning-charge-fill"/></svg></span><span id="status-text">Starting…</span></p>
-            <p class="pill" id="verify-badge" hidden></p>
+            <button type="button" class="pill pill-action" id="verify-badge" aria-haspopup="dialog" hidden></button>
             <p class="pill ok" id="password-badge" hidden><svg class="icon"><use href="#i-lock-fill"/></svg><span>Password</span></p>
           </div>
           <h1 class="share-title" id="share-title">Share the secure link with the devices you want to send files to.</h1>
@@ -279,6 +274,25 @@
         <span class="spacer"></span>
         <button type="button" class="btn secondary" data-close>Cancel</button>
         <button class="btn primary" value="ok">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="verify-dialog" class="dialog" aria-labelledby="verify-title" aria-describedby="verify-text">
+    <form method="dialog">
+      <header class="dialog-head">
+        <span class="dialog-icon" id="verify-icon-wrap" aria-hidden="true"><svg class="icon"><use id="verify-icon" href="#i-exclamation-triangle-fill"/></svg></span>
+        <div class="dialog-titles">
+          <h2 id="verify-title">This room is unverified</h2>
+          <p class="dialog-sub" id="verify-sub">Encrypted, but not authenticated.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
+      </header>
+      <div class="dialog-body">
+        <p id="verify-text">This link has no security key. FileSync can’t prove who you’re connected to, so a malicious server could intercept the session. Ask the host for the secure link — the one ending with <code>#…</code> — to get end-to-end protection.</p>
+      </div>
+      <footer class="dialog-foot">
+        <button class="btn primary" value="ok">Got it</button>
       </footer>
     </form>
   </dialog>

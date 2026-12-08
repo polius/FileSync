@@ -124,10 +124,7 @@ export class View {
       session.set('filesync.insecureDismissed', '1');
     });
     $('error-retry').addEventListener('click', () => location.reload());
-    $('error-continue').addEventListener('click', () => {
-      session.set(`filesync.unverified.${this.#room.roomId}`, '1');
-      location.reload();
-    });
+    $('verify-badge').addEventListener('click', () => this.#openVerify());
 
     // Share
     // The box shows the link up to the room code, which is easy to type; copying (button or
@@ -554,9 +551,7 @@ export class View {
     if (room.phase === 'error') {
       $('error-title').textContent = room.error.title;
       $('error-detail').textContent = room.error.detail;
-      const missingKey = room.error.code === 'missing-key';
-      $('error-retry').hidden = room.error.code === 'no-webrtc' || missingKey;
-      $('error-continue').hidden = !missingKey;
+      $('error-retry').hidden = room.error.code === 'no-webrtc';
       document.title = `${room.error.title} · FileSync`;
     }
     if (room.phase !== 'ready') return;
@@ -575,7 +570,21 @@ export class View {
     else if (!room.isHost && room.phase === 'ready' && room.hostLink === 'reconnecting') text = 'Lost connection to the host. Reconnecting…';
     $('conn-banner').hidden = !text;
     if (text) $('conn-banner-text').textContent = text;
-    $('unverified-banner').hidden = room.isHost || room.hasKey || room.phase !== 'ready';
+  }
+
+  #openVerify() {
+    const room = this.#room;
+    const verified = room.authenticated;
+    const icon = $('verify-icon');
+    const wrap = $('verify-icon-wrap');
+    $('verify-title').textContent = verified ? 'This room is verified' : 'This room is unverified';
+    $('verify-sub').textContent = verified ? 'End-to-end encrypted to the host.' : 'Encrypted, but not authenticated.';
+    $('verify-text').textContent = verified
+      ? 'The security key in your link confirmed you’re connected directly to the host. Files and messages are end-to-end encrypted with post-quantum hybrid encryption.'
+      : 'This link has no security key. FileSync can’t prove who you’re connected to, so a malicious server could intercept the session. Ask the host for the secure link — the one ending with #… — to get end-to-end protection.';
+    wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon warn-text';
+    icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-exclamation-triangle-fill');
+    $('verify-dialog').showModal();
   }
 
   #renderJoining() {
@@ -642,20 +651,20 @@ export class View {
       icon.append(use);
       const label = document.createElement('span');
       if (room.authenticated) {
-        vb.className = 'pill ok';
+        vb.className = 'pill pill-action ok';
         use.setAttribute('href', '#i-shield-fill-check');
         label.textContent = 'Verified';
-        vb.title = 'The link’s security key confirmed that you’re connected directly to the host, with nobody in between.';
+        vb.title = 'How this room is protected';
       } else if (!room.hasKey) {
-        vb.className = 'pill warn';
+        vb.className = 'pill pill-action warn';
         use.setAttribute('href', '#i-exclamation-triangle-fill');
         label.textContent = 'Unverified';
-        vb.title = 'This link has no security key. The session is encrypted, but FileSync cannot verify the host.';
+        vb.title = 'How this room is protected';
       } else {
-        vb.className = 'pill';
+        vb.className = 'pill pill-action';
         use.setAttribute('href', '#i-info-circle');
         label.textContent = 'Securing…';
-        vb.title = 'Waiting for the encrypted link to the host.';
+        vb.title = 'How this room is protected';
       }
       vb.append(icon, label);
     }

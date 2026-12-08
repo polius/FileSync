@@ -21,7 +21,6 @@ import { downloadZip } from '../vendors/client-zip.min.js';
 
 const HOST_KEY = 'filesync.host';
 const guestKey = (roomId) => `filesync.guest.${roomId}`;
-const unverifiedKey = (roomId) => `filesync.unverified.${roomId}`;
 
 function readFragmentKey() {
   const value = location.hash.slice(1);
@@ -38,8 +37,7 @@ function resolveSession() {
     const guest = saved && typeof saved.id === 'string' && typeof saved.token === 'string'
       ? saved : { id: randomId(), token: randomToken() };
     session.setJSON(guestKey(path), guest);
-    const allowUnverified = !key && session.get(unverifiedKey(path)) === '1';
-    return { role: 'guest', roomId: path, id: guest.id, token: guest.token, key, allowUnverified };
+    return { role: 'guest', roomId: path, id: guest.id, token: guest.token, key };
   }
   // A fresh room. The host's peer id is the room id.
   const fresh = { roomId: generateRoomId(), token: randomToken(), key: randomLinkKey(), verifier: null };
@@ -66,7 +64,6 @@ function boot() {
     me: { id: s.role === 'host' ? s.roomId : s.id, token: s.token, name: myName() },
     key: s.key,
     verifier: s.role === 'host' ? s.verifier : null,
-    allowUnverified: s.allowUnverified === true,
     deps: {
       Signaling,
       Network,

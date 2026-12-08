@@ -284,6 +284,9 @@ textarea { resize: none; display: block; }
 .pill .icon { width: 13px; height: 13px; }
 .pill.ok { color: var(--success-text); border-color: color-mix(in srgb, var(--success-text) 45%, transparent); }
 .pill.warn { color: var(--warn-text); border-color: color-mix(in srgb, var(--warn-text) 45%, transparent); }
+.pill-action { cursor: pointer; background: transparent; font: inherit; }
+.pill-action:hover { border-color: currentColor; }
+.pill-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .share-title { font-size: 17px; font-weight: 500; line-height: 1.5; color: var(--text); }
 .link-field { cursor: pointer; font-family: var(--mono) !important; color: var(--url) !important; padding-top: 12px !important; padding-bottom: 12px !important; text-overflow: ellipsis; }

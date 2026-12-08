@@ -36,7 +36,6 @@ const ERRORS = {
   'host-gone': { title: 'This room isn’t open', detail: 'The person who created it may have closed the page, or the link may be mistyped.' },
   'host-left': { title: 'The host closed the room', detail: 'Files shared in this room are no longer available.' },
   'verification-failed': { title: 'Security check failed', detail: 'The connection to the host could not be verified with the key in your link. Someone may be interfering with the connection. Ask the host for a new link.' },
-  'missing-key': { title: 'This link has no security key', detail: 'You can continue without verification, but FileSync cannot prove who you are connecting to, and a malicious server could intercept the session. Ask the host for the secure link, or continue anyway.' },
   taken: { title: 'This room is open somewhere else', detail: 'The room link is already in use by another device or tab.' },
   replaced: { title: 'FileSync is open in another tab', detail: 'This room continued in a newer tab. Close this one, or reload to use it here.' },
   invalid: { title: 'Couldn’t connect', detail: 'The server rejected this session. Reload the page to try again.' },
@@ -88,7 +87,6 @@ export class Room extends Emitter {
   #signaling = null;
   #key;
   #verifier = null;            // host: PBKDF2 verifier of the room password
-  #allowUnverified;            // guest: user accepted a keyless link
   #guests = new Map();         // host: peerId -> { link, admitted, nonce }
   #authFails = [];
   #password = null;            // guest: room password, kept for reconnects (host reloads)
@@ -102,13 +100,12 @@ export class Room extends Emitter {
   #memberWaiters = new Set();
   #ended = false;
 
-  constructor({ role, roomId, me, key, verifier, allowUnverified, deps }) {
+  constructor({ role, roomId, me, key, verifier, deps }) {
     super();
     this.role = role;
     this.roomId = roomId;
     this.me = { id: me.id, name: me.name || generateName(), token: me.token };
     this.#key = key || null;
-    this.#allowUnverified = !!allowUnverified;
     this.#verifier = verifier || null;
     this.secured = !!verifier;
     this.#deps = deps;
@@ -128,7 +125,6 @@ export class Room extends Emitter {
   }
 
   start() {
-    if (!this.#key && !this.#allowUnverified) return this.#fail('missing-key');
     if (typeof RTCPeerConnection === 'undefined') return this.#fail('no-webrtc');
     this.authenticated = !!this.#key;
     this.#signaling = new this.#deps.Signaling(this.me.id, this.me.token);
@@ -508,7 +504,7 @@ export class Room extends Emitter {
     }
     this.#dropOutgoing(id);
     if (id !== this.hostId || this.#ended || this.phase === 'error') { this.#changed(); return; }
-    if (reason === 'verification-failed' || reason === 'pq-failed' || reason === 'pq-plaintext' || reason === 'insecure-peer' || reason === 'missing-key') {
+    if (reason === 'verification-failed' || reason === 'pq-failed' || reason === 'pq-plaintext' || reason === 'insecure-peer') {
       return this.#fail('verification-failed');
     }
     if (reason === 'auth-rejected') return;
@@ -649,7 +645,7 @@ export class Room extends Emitter {
       secured: this.secured,
     });
     this.#broadcastMembers(link.remoteId);
-    this.#toast(g.secure ? `${g.name || 'Someone'} joined.` : `${g.name || 'Someone'} joined without a secure link.`, g.secure ? 'info' : 'warn');
+    this.#toast(`${g.name || 'Someone'} joined.`, 'info');
     this.#changed();
   }
 

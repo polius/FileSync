@@ -6,6 +6,10 @@
 // Uses Chromium only; the file-transfer matrix lives in run.mjs.
 
 import { chromium } from 'playwright';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const argv = parseArgs(process.argv.slice(2));
 const BASE_URL = (argv['base-url'] || 'http://localhost').replace(/\/$/, '');
@@ -59,14 +63,17 @@ try {
 
   const noKey = new URL(link);
   noKey.hash = '';
+  noKey.search = 'sink=sw';
   const missing = await page(browser);
   await missing.p.goto(noKey.toString(), { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
-  assert((await roomError(missing.p)) === 'missing-key', 'link without a key must show the warning');
-  await missing.p.click('#error-continue');
   await missing.p.waitForSelector('#room', { state: 'visible', timeout: TIMEOUT });
   assert(await missing.p.evaluate(() => window.__filesync.room.hasKey === false && window.__filesync.room.authenticated === false), 'keyless join must be unverified');
-  assert(await missing.p.isVisible('#unverified-banner'), 'keyless room must show the unverified banner');
-  console.log('keyless link joins as unverified after opt-in');
+  assert((await missing.p.textContent('#verify-badge')).includes('Unverified'), 'keyless room must show the Unverified pill');
+  await missing.p.click('#verify-badge');
+  await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
+  assert((await missing.p.textContent('#verify-title')) === 'This room is unverified', 'unverified pill must open the explainer');
+  await missing.p.click('#verify-dialog button[value="ok"]');
+  console.log('keyless link joins as unverified with an explainer modal');
 
   const toKeyless = `to-keyless-${Date.now()}`;
   const fromKeyless = `from-keyless-${Date.now()}`;
@@ -85,10 +92,18 @@ try {
   assert((await host.p.evaluate(() => window.__filesync.room.members.size)) === membersBeforeWrongKey, 'wrong-key guest must not join');
   console.log('wrong key is refused');
 
+  const secureUrl = new URL(link);
+  secureUrl.search = 'sink=sw';
   const guest = await page(browser);
-  await guest.p.goto(link, { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
+  await guest.p.goto(secureUrl.toString(), { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
   await guest.p.waitForSelector('#room', { state: 'visible', timeout: TIMEOUT });
   assert(await guest.p.evaluate(() => window.__filesync.room.verified === true), 'valid guest must verify the host link');
+  assert((await guest.p.textContent('#verify-badge')).includes('Verified'), 'valid guest must show the Verified pill');
+  await guest.p.click('#verify-badge');
+  await guest.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
+  assert((await guest.p.textContent('#verify-title')) === 'This room is verified', 'verified pill must open the explainer');
+  await guest.p.click('#verify-dialog button[value="ok"]');
+  console.log('verified link shows the verified explainer');
 
   const fromHost = `from-host-${Date.now()}`;
   const fromGuest = `from-guest-${Date.now()}`;
@@ -97,6 +112,24 @@ try {
   await guest.p.evaluate((body) => window.__filesync.room.sendText(body), fromGuest);
   assert(await waitFor(() => host.p.evaluate((body) => window.__filesync.room.texts.some((t) => t.body === body), fromGuest)), 'host did not receive the guest message');
   console.log('messages crossed the sealed control channel both ways');
+
+  // Mixed-mode transfer: a secure guest shares a file, the keyless guest downloads
+  // it directly over an open (still encrypted) X-Wing link.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'filesync-security-'));
+  const src = path.join(dir, 'mixed.bin');
+  const bytes = Buffer.alloc(64 * 1024 + 7, 3);
+  fs.writeFileSync(src, bytes);
+  const want = createHash('sha256').update(bytes).digest('hex');
+  await guest.p.setInputFiles('#file-input', src);
+  const row = missing.p.locator('#files li.file').first();
+  await row.waitFor({ state: 'visible', timeout: TIMEOUT });
+  const downloadPromise = missing.p.waitForEvent('download', { timeout: TIMEOUT });
+  await row.locator('[data-act="download"]').click();
+  const download = await downloadPromise;
+  const got = fs.readFileSync(await download.path());
+  assert(createHash('sha256').update(got).digest('hex') === want, 'mixed secure/keyless transfer must match');
+  fs.rmSync(dir, { recursive: true });
+  console.log('mixed secure/keyless file transfer verified');
 
   await host.ctx.close();
   await guest.ctx.close();

@@ -35,7 +35,6 @@ function setup() {
       me: { id: opts.id || (opts.role === 'host' ? ROOM : `guest-${Math.random().toString(36).slice(2, 10)}`), token: opts.token || `tok-${Math.random()}`, name: opts.name },
       key: opts.key === undefined ? KEY : opts.key,
       verifier: opts.verifier || null,
-      allowUnverified: opts.allowUnverified === true,
       deps: {
         Signaling: hub.Signaling,
         Network: hub.Network,
@@ -73,18 +72,20 @@ test('guests join, everyone sees the same members, and the link is verified with
   assert.equal(a.verified, true, 'joined with the key');
   assert.equal(host.members.get(a.me.id).verified, true);
 
-  // A typed room code has no fragment key, so it cannot join at all.
+  // A typed room code has no fragment key; it joins in unverified mode.
   const b = make({ role: 'guest', name: 'Bob', key: null });
-  await until(() => b.phase === 'error');
-  assert.equal(b.error.code, 'missing-key');
-  assert.equal(host.members.has(b.me.id), false);
+  await joined(b);
+  await until(() => host.members.size === 3);
+  assert.equal(b.hasKey, false);
+  assert.equal(b.authenticated, false);
+  assert.equal(host.members.get(b.me.id).secure, false);
 });
 
-test('a keyless guest can opt in, is marked unverified, and still talks to the host', async () => {
+test('a keyless guest joins unverified and still talks to the host', async () => {
   const { make, sinks } = setup();
   const host = make({ role: 'host', name: 'Hana' });
   await joined(host);
-  const g = make({ role: 'guest', name: 'Gus', key: null, allowUnverified: true });
+  const g = make({ role: 'guest', name: 'Gus', key: null });
   await joined(g);
   await until(() => host.members.size === 2);
   assert.equal(g.hasKey, false);
@@ -106,7 +107,7 @@ test('secure and keyless guests can still transfer directly in open mode', async
   const host = make({ role: 'host', name: 'Hana' });
   await joined(host);
   const a = make({ role: 'guest', name: 'Ann' });
-  const b = make({ role: 'guest', name: 'Bob', key: null, allowUnverified: true });
+  const b = make({ role: 'guest', name: 'Bob', key: null });
   await joined(a);
   await joined(b);
   await until(() => host.members.size === 3 && a.members.size === 3 && b.members.size === 3);
