@@ -101,6 +101,7 @@ try {
   await guest.p.waitForSelector('#room', { state: 'visible', timeout: TIMEOUT });
   assert(await guest.p.evaluate(() => window.__filesync.room.verified === true), 'valid guest must verify the host link');
   assert((await guest.p.textContent('#verify-badge')).includes('Verified'), 'valid guest must show the Verified pill');
+  assert((await guest.p.locator('#verify-badge .icon').count()) === 0, 'verified badge must not show an icon');
   await guest.p.click('#verify-badge');
   await guest.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
   assert((await guest.p.textContent('#verify-title')) === 'Verified link', 'verified pill must open the explainer');

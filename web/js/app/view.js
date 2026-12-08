@@ -578,10 +578,11 @@ export class View {
     const icon = $('verify-icon');
     const wrap = $('verify-icon-wrap');
     $('verify-title').textContent = verified ? 'Verified link' : 'Room ID only';
-    $('verify-sub').textContent = verified ? 'Private, and the room creator is confirmed.' : 'Files and messages are still private.';
+    $('verify-sub').textContent = verified ? 'Private, and the room is confirmed.' : 'Private, but the room isn’t confirmed.';
     $('verify-text').textContent = verified
-      ? 'The full link confirmed the person who created the room. Your files and messages stay private between you and the room.'
-      : 'The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so that extra check isn’t available. Your files and messages are still private and encrypted.';
+      ? 'The full link confirmed you’re connected to the real room. Your files and messages stay private.'
+      : 'The full link includes a secret code that confirms you’re connecting to the real room. This link doesn’t have it, so FileSync can’t rule out someone in the middle. Your files and messages are still private and encrypted.';
+    $('verify-use').hidden = verified;
     $('verify-examples').hidden = verified;
     wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
     icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
@@ -656,9 +657,9 @@ export class View {
       let showIcon = true;
       if (room.authenticated) {
         vb.className = 'pill pill-action ok';
-        use.setAttribute('href', '#i-shield-fill-check');
         label.textContent = 'Verified';
         vb.title = 'How this link is protected';
+        showIcon = false;
       } else if (!room.hasKey) {
         vb.className = 'pill pill-action room-id';
         label.textContent = 'Room ID only';

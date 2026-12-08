@@ -284,22 +284,23 @@
         <span class="dialog-icon" id="verify-icon-wrap" aria-hidden="true"><svg class="icon"><use id="verify-icon" href="#i-shield-shaded"/></svg></span>
         <div class="dialog-titles">
           <h2 id="verify-title">Room ID only</h2>
-          <p class="dialog-sub" id="verify-sub">Files and messages are still private.</p>
+          <p class="dialog-sub" id="verify-sub">Private, but the room isn’t confirmed.</p>
         </div>
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </header>
       <div class="dialog-body">
-        <p id="verify-text">The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so that extra check isn’t available. Your files and messages are still private and encrypted.</p>
+        <p id="verify-text">The full link includes a secret code that confirms you’re connecting to the real room. This link doesn’t have it, so FileSync can’t rule out someone in the middle. Your files and messages are still private and encrypted.</p>
+        <p id="verify-use">Use the full link if you didn’t create this room or don’t know who sent it.</p>
         <div class="verify-examples" id="verify-examples">
           <div class="verify-example">
             <span class="verify-example-label">Room ID only</span>
             <code>https://filesync.example/abc-defg-hij</code>
-            <span class="verify-example-note">Private. This is fine when you opened it yourself or a trusted colleague shared it.</span>
+            <span class="verify-example-note">Private. Fine if you opened it yourself or a colleague you trust shared it.</span>
           </div>
           <div class="verify-example">
             <span class="verify-example-label ok">Full link</span>
             <code>https://filesync.example/abc-defg-hij#UPqvySNSnCycnXrtlFONE-aGdTjLJsVbu_485f76INQ</code>
-            <span class="verify-example-note">Verified. Use this if the sender is someone you don’t know.</span>
+            <span class="verify-example-note">Recommended for links from other people.</span>
           </div>
         </div>
       </div>
