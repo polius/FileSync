@@ -68,14 +68,14 @@ try {
   await missing.p.goto(noKey.toString(), { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
   await missing.p.waitForSelector('#room', { state: 'visible', timeout: TIMEOUT });
   assert(await missing.p.evaluate(() => window.__filesync.room.hasKey === false && window.__filesync.room.authenticated === false), 'keyless join must be unverified');
-  assert((await missing.p.textContent('#verify-badge')).includes('Unverified'), 'keyless room must show the Unverified pill');
+  assert((await missing.p.textContent('#verify-badge')).includes('Private'), 'keyless room must show the Private pill');
   await missing.p.click('#verify-badge');
   await missing.p.waitForSelector('#verify-dialog[open]', { timeout: TIMEOUT });
-  assert((await missing.p.textContent('#verify-title')) === 'Unverified link', 'unverified pill must open the explainer');
+  assert((await missing.p.textContent('#verify-title')) === 'Private link', 'private pill must open the explainer');
   const examples = await missing.p.textContent('#verify-examples');
-  assert(examples.includes('Room ID only') && examples.includes('Full link') && examples.includes('colleague') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show the room-ID and full-link examples');
+  assert(examples.includes('Room ID only') && examples.includes('Full link') && examples.includes('opened it yourself') && examples.includes('colleague') && examples.includes('filesync.example/abc-defg-hij') && examples.includes('#UPq'), 'explainer must show the room-ID and full-link examples');
   await missing.p.click('#verify-dialog button[value="ok"]');
-  console.log('keyless link joins as unverified with an explainer modal');
+  console.log('keyless link joins as private with an explainer modal');
 
   const toKeyless = `to-keyless-${Date.now()}`;
   const fromKeyless = `from-keyless-${Date.now()}`;

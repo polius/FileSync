@@ -114,7 +114,7 @@
       <p>FileSync sends files from one device to many in real time. Open a room, share the link or QR code, and anyone who joins can send and receive files. No accounts, no installs, and no size limit.</p>
       <h2 class="about-sub"><svg class="icon"><use href="#i-layers"/></svg>Under the hood</h2>
       <p>Files travel directly between browsers over <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API" target="_blank" rel="noopener">WebRTC</a>, encrypted in transit. The server only helps devices find each other. When a direct path isn’t possible, an encrypted relay passes the data along without being able to read it.</p>
-      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM. Links without the key join in <strong>Unverified</strong> mode; the Unverified pill explains what that means. FileSync can’t verify the host on those sessions. The server only helps devices find each other.</p>
+      <p>Links shared from the room include a 256-bit security key after the <code>#</code>. Browsers never send that part to any server. FileSync mixes it into a post-quantum hybrid handshake (X-Wing: X25519 + ML-KEM-768), encrypts every file, file name and message with AES-256-GCM. Links without the key show a <strong>Private</strong> status; the Private badge explains what that means. This is normal when you open your own room ID on another device or a trusted colleague shares it, but the host isn’t confirmed. The server only helps devices find each other.</p>
       <p>Every file is checked with SHA-256 when it arrives, and interrupted transfers continue from where they stopped.</p>
       <figure class="comic">
         <img id="comic" src="/assets/comic.png?v=__APP_VERSION__" width="456" height="616" loading="lazy" alt="xkcd comic: sending a file in 2011 still means emailing, FTP or a USB stick, and early adopters are still figuring it out.">
@@ -283,18 +283,18 @@
       <header class="dialog-head">
         <span class="dialog-icon" id="verify-icon-wrap" aria-hidden="true"><svg class="icon"><use id="verify-icon" href="#i-shield-shaded"/></svg></span>
         <div class="dialog-titles">
-          <h2 id="verify-title">Unverified link</h2>
-          <p class="dialog-sub" id="verify-sub">Private, but we can’t confirm who created this room.</p>
+          <h2 id="verify-title">Private link</h2>
+          <p class="dialog-sub" id="verify-sub">Room ID only. Files and messages are still private.</p>
         </div>
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon"><use href="#i-x-lg"/></svg></button>
       </header>
       <div class="dialog-body">
-        <p id="verify-text">The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so FileSync can’t confirm it. Your files and messages are still private.</p>
+        <p id="verify-text">The full link includes a secret code from the person who created the room. FileSync uses it to confirm you’re connecting to the right person. This link only has the room ID, so that extra check isn’t available. Your files and messages are still private.</p>
         <div class="verify-examples" id="verify-examples">
           <div class="verify-example">
             <span class="verify-example-label">Room ID only</span>
             <code>https://filesync.example/abc-defg-hij</code>
-            <span class="verify-example-note">Unverified. Fine if a colleague or someone you trust shared it.</span>
+            <span class="verify-example-note">Private. Normal if you opened it yourself or a trusted colleague shared it.</span>
           </div>
           <div class="verify-example">
             <span class="verify-example-label ok">Full link</span>
@@ -362,7 +362,7 @@
         <svg class="icon role"><use href="#i-lightning-charge-fill"/></svg>
         <span class="person-name"></span>
         <svg class="icon verified-tag success-text" hidden><title>Verified</title><use href="#i-shield-fill-check"/></svg>
-        <svg class="icon unverified-tag warn-text" hidden><title>Unverified</title><use href="#i-shield-shaded"/></svg>
+        <svg class="icon unverified-tag" hidden><title>Room ID only</title><use href="#i-shield-shaded"/></svg>
       </span>
       <span class="side end"><button type="button" class="header-action rename" data-act="rename" hidden>Change name</button></span>
     </li>
