@@ -384,6 +384,7 @@ textarea { resize: none; display: block; }
    the left; a run from one sender shows the name and time once. */
 .messages-dialog[open] { display: flex; flex-direction: column; width: min(560px, calc(100vw - 32px)); min-height: min(420px, calc(100dvh - 48px)); max-height: min(640px, calc(100dvh - 48px)); }
 .messages-dialog .dialog-head { padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.messages-stage { position: relative; flex: 1; min-height: 0; display: flex; }
 .messages-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px 18px; }
 .texts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .texts-empty { display: grid; justify-items: center; gap: 10px; max-width: 280px; margin: 0 auto; padding: 56px 0; text-align: center; font-size: 14px; color: var(--muted); }
@@ -394,13 +395,47 @@ textarea { resize: none; display: block; }
 .text.mine { justify-items: end; }
 .text-meta { padding: 0 6px; font-size: 12px; color: var(--muted); }
 .text-from { font-weight: 600; }
-.text-row { display: flex; align-items: center; gap: 4px; max-width: 85%; }
+.text-row { display: flex; align-items: center; gap: 6px; max-width: 88%; }
 .text.mine .text-row { flex-direction: row-reverse; }
-.text-body { padding: 8px 14px; border-radius: 18px 18px 18px 6px; background: var(--track); color: var(--strong); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.text-body { padding: 9px 14px; border-radius: 18px 18px 18px 6px; background: var(--track); color: var(--strong); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 .text.mine .text-body { border-radius: 18px 18px 6px 18px; background: var(--primary); color: #fff; }
-.text-actions { display: flex; flex: none; opacity: 0; transition: opacity 0.15s ease; }
+.text-actions { display: flex; flex: none; gap: 2px; opacity: 0; transition: opacity 0.15s ease; }
 .text:hover .text-actions, .text:focus-within .text-actions { opacity: 1; }
 @media (hover: none) { .text-actions { opacity: 1; } }
+/* Roomier targets around each message action with a small, quiet glyph inside. These stay
+   fixed in size on hover; the subtle circle is the only feedback. */
+.text-actions .round-btn.muted-btn { width: 40px; height: 40px; }
+.text-actions .round-btn.muted-btn .icon { width: 15px; height: 15px; }
+.text-actions .round-btn.muted-btn:hover { transform: none; }
+.round-btn.muted-btn.copied { color: var(--success-text); }
+.round-btn.muted-btn.copy-failed { color: var(--danger-text); }
+.text.pending-delete { display: none; }
+/* A compact material capsule floats over the conversation. At most one is visible, so copy
+   confirmations never fight the Undo action for space. */
+.message-status {
+  position: absolute; left: 50%; bottom: 14px; z-index: 2;
+  display: flex; align-items: center; gap: 8px;
+  width: max-content;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.92);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 1.3;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), 0 1px 4px rgba(0, 0, 0, 0.16);
+  transform: translateX(-50%);
+  animation: status-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.message-status > .icon { width: 15px; height: 15px; color: rgba(255, 255, 255, 0.68); }
+.message-status.success > .icon { color: #6ee7a8; }
+.message-status.warn > .icon { color: #ffb4ab; }
+#message-status-text { flex: 1; min-width: 0; text-wrap: pretty; }
+.message-status-action { flex: none; margin: -3px -8px -3px 0; padding: 5px 12px; border: 0; border-radius: 999px; background: none; color: #8ec5ff; font: 600 13.5px/1.2 var(--font); cursor: pointer; }
+.message-status-action:hover { background: rgba(255, 255, 255, 0.12); }
+@keyframes status-in { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } }
 .composer { padding: 14px 20px 20px; border-top: 1px solid var(--border); }
 .composer textarea { flex: 1; max-height: 140px; overflow-y: auto; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .addon.send { width: auto; padding: 0 20px; background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
@@ -500,6 +535,7 @@ textarea { resize: none; display: block; }
   .dialog-foot .spacer { display: none; }
   .dialog-foot .btn.danger-link { order: 3; flex-basis: 100%; }
   .messages-body { padding: 12px 16px 16px; }
+  .message-status { bottom: 10px; max-width: calc(100% - 20px); }
   .composer { padding: 12px 16px 16px; }
 }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }

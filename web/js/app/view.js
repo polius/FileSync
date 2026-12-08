@@ -11,6 +11,8 @@ const $ = (id) => document.getElementById(id);
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
 const URL_RE = /^https?:\/\/[^\s<>"']+$/i;
+const UNDO_MS = 6000;
+const copyTimers = new WeakMap();
 
 function setIcon(useEl, href) { useEl.setAttribute('href', href); }
 
@@ -43,6 +45,8 @@ export class View {
   #dragDepth = 0;
   #about = false;
   #seenTexts = new Set();
+  #pendingDelete = null;
+  #statusTimer = 0;
   #wide = window.matchMedia('(min-width: 721px)');
 
   constructor(room, opts) {
@@ -290,6 +294,7 @@ export class View {
     // Messages
     $('messages-btn').addEventListener('click', () => this.#openMessages());
     $('messages-dialog').addEventListener('close', () => this.schedule());
+    $('message-status-action').addEventListener('click', () => this.#undoDelete());
     $('text-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
       if (room.sendText($('text-input').value)) {
@@ -309,10 +314,8 @@ export class View {
       const btn = ev.target.closest('button[data-act]');
       const li = btn?.closest('li.text');
       if (!li) return;
-      if (btn.dataset.act === 'copy-text') this.#copy(li.querySelector('.text-body').textContent, null);
-      if (btn.dataset.act === 'delete-text' && !room.deleteText(li.dataset.id)) {
-        this.toast('Couldn’t delete the message: you’re not connected to the host. Try again in a moment.', 'warn');
-      }
+      if (btn.dataset.act === 'copy-text') this.#copyMessage(btn, li.querySelector('.text-body'));
+      if (btn.dataset.act === 'delete-text') this.#deleteMessage(li);
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.#syncThemeAssets());
@@ -371,6 +374,100 @@ export class View {
       }
       this.toast(fallbackInput ? 'Couldn’t copy automatically. The link is selected: press Ctrl+C or ⌘C.' : 'Couldn’t copy automatically. Select the text and copy it.', 'warn');
     }
+  }
+
+  // Copying from the open Messages dialog confirms in place: the button turns into a check
+  // and a status bar appears inside the dialog, above the composer, instead of a page-level
+  // toast that would be hidden behind the modal's backdrop.
+  async #copyMessage(btn, body) {
+    try {
+      await navigator.clipboard.writeText(body.textContent);
+      this.#flashCopyState(btn, '#i-check-lg', 'Copied', 'copied');
+      this.#showStatus('Copied', '#i-check-circle-fill', { kind: 'success', duration: 1400 });
+    } catch {
+      this.#selectText(body);
+      this.#flashCopyState(btn, '#i-x-circle', 'Copy failed', 'copy-failed', 2400);
+      this.#showStatus('Couldn’t copy. The message is selected: press Ctrl+C or ⌘C.', '#i-exclamation-circle-fill', { kind: 'warn', duration: 5000 });
+    }
+  }
+
+  #flashCopyState(btn, icon, label, className, ms = 1600) {
+    const use = btn.querySelector('use');
+    const hidden = btn.querySelector('.visually-hidden');
+    clearTimeout(copyTimers.get(btn));
+    setIcon(use, icon);
+    btn.classList.add(className);
+    if (hidden) hidden.textContent = label;
+    copyTimers.set(btn, setTimeout(() => {
+      setIcon(use, '#i-copy');
+      btn.classList.remove(className);
+      if (hidden) hidden.textContent = 'Copy';
+    }, ms));
+  }
+
+  #selectText(el) {
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  // Deleting is staged for a few seconds so the status bar can offer Undo. The message is
+  // hidden immediately, but it isn't dropped from the room (and from everyone else's view)
+  // until the window closes.
+  #deleteMessage(li) {
+    if (this.#pendingDelete) this.#commitDelete();
+    this.#pendingDelete = { id: li.dataset.id, li, timer: setTimeout(() => this.#commitDelete(), UNDO_MS) };
+    li.classList.add('pending-delete');
+    this.#showStatus('Message deleted', '#i-trash3', { undo: true });
+    if (li.contains(document.activeElement)) $('message-status-action').focus({ preventScroll: true });
+    this.#renderTexts();
+  }
+
+  #commitDelete() {
+    const pending = this.#pendingDelete;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.#pendingDelete = null;
+    this.#hideStatus();
+    if (!this.#room.texts.some((t) => t.id === pending.id && t.from === this.#room.me.id)) return;
+    if (!this.#room.deleteText(pending.id)) {
+      pending.li.classList.remove('pending-delete');
+      this.#showStatus('Couldn’t delete the message. Try again.', '#i-exclamation-circle-fill', { kind: 'warn', duration: 5000 });
+      this.#renderTexts();
+    }
+  }
+
+  #undoDelete() {
+    const pending = this.#pendingDelete;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.#pendingDelete = null;
+    this.#hideStatus();
+    pending.li.classList.remove('pending-delete');
+    this.#renderTexts();
+    pending.li.querySelector('[data-act="delete-text"]')?.focus({ preventScroll: true });
+  }
+
+  #showStatus(text, icon, { kind = '', duration = 0, undo = false } = {}) {
+    // Never push an Undo action off screen with an incidental confirmation.
+    if (this.#pendingDelete && !undo) return;
+    clearTimeout(this.#statusTimer);
+    $('message-status-text').textContent = text;
+    setIcon($('message-status-icon'), icon);
+    $('message-status').className = `message-status${kind ? ` ${kind}` : ''}`;
+    $('message-status').hidden = false;
+    $('message-status-action').hidden = !undo;
+    if (duration) this.#statusTimer = setTimeout(() => this.#hideStatus(), duration);
+  }
+
+  #hideStatus() {
+    clearTimeout(this.#statusTimer);
+    this.#statusTimer = 0;
+    $('message-status').hidden = true;
+    $('message-status-action').hidden = true;
   }
 
   #applyTheme(mode, persist) {
@@ -802,6 +899,7 @@ export class View {
     const room = this.#room;
     const list = $('texts');
     const tpl = $('text-tpl');
+    const pendingId = this.#pendingDelete?.id;
     let added = false;
     for (const t of room.texts) {
       if (this.#textRows.has(t.id)) continue;
@@ -829,11 +927,14 @@ export class View {
     }
     const ids = new Set(room.texts.map((t) => t.id));
     for (const [id, li] of this.#textRows) if (!ids.has(id)) { li.remove(); this.#textRows.delete(id); }
-    $('texts-count').textContent = room.texts.length ? `(${room.texts.length})` : '';
-    $('texts-empty').hidden = room.texts.length > 0;
+    const visible = pendingId ? room.texts.filter((t) => t.id !== pendingId) : room.texts;
+    $('texts-count').textContent = visible.length ? `(${visible.length})` : '';
+    $('texts-empty').hidden = visible.length > 0;
     // A run of messages from one sender within two minutes shows the name and time once.
+    // Messages staged for deletion don't break up the run that remains.
     let prev = null;
     for (const li of list.children) {
+      if (li.dataset.id === pendingId) continue;
       li.classList.toggle('cont', !!prev && prev.dataset.from === li.dataset.from && li.dataset.at - prev.dataset.at < 120000);
       prev = li;
     }
