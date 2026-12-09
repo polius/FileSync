@@ -36,10 +36,10 @@ export class Network extends Emitter {
     this.#signaling.send(to, payload);
   }
 
-  connect(remoteId, { mustVerify = false } = {}) {
+  connect(remoteId, { secure = true } = {}) {
     const existing = this.link(remoteId);
     if (existing) return existing;
-    const link = this.#create(remoteId, randomId(), true, mustVerify);
+    const link = this.#create(remoteId, randomId(), true, secure);
     this.#signaling.iceServers()
       .then((ice) => link.start(ice))
       .catch(() => link.close('no-ice'));
@@ -51,8 +51,8 @@ export class Network extends Emitter {
     this.#links.clear();
   }
 
-  #create(remoteId, linkId, initiator, mustVerify) {
-    const link = new PeerLink({ net: this, localId: this.localId, remoteId, linkId, initiator, key: this.#key, mustVerify });
+  #create(remoteId, linkId, initiator, secure) {
+    const link = new PeerLink({ net: this, localId: this.localId, remoteId, linkId, initiator, key: this.#key, secure });
     this.#links.set(remoteId, link);
     link.on('down', () => {
       if (this.#links.get(remoteId) === link) this.#links.delete(remoteId);
@@ -76,13 +76,15 @@ export class Network extends Emitter {
       current.close('replaced');
     }
 
-    let allowed = false;
-    try { allowed = await this.#accept(from); } catch { allowed = false; }
+    let decision = false;
+    try { decision = await this.#accept(from, payload); } catch { decision = false; }
+    const allowed = decision === true || !!(decision && decision.allowed);
     if (!allowed) {
       this.#signaling.send(from, { kind: 'close', link: payload.link });
       return;
     }
-    const link = this.#create(from, payload.link, false, false);
+    const secure = decision && typeof decision === 'object' ? decision.secure === true : !!this.#key;
+    const link = this.#create(from, payload.link, false, secure);
     this.emit('link', link);
     try {
       link.start(await this.#signaling.iceServers(), payload);

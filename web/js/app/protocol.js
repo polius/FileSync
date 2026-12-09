@@ -81,7 +81,7 @@ function parseMembers(v) {
   if (!Array.isArray(v) || v.length > LIMITS.members) return null;
   const out = [];
   for (const m of v) {
-    if (isObject(m) && isId(m.id)) out.push({ id: m.id, name: cleanName(m.name) || 'Someone', verified: m.verified === true });
+    if (isObject(m) && isId(m.id)) out.push({ id: m.id, name: cleanName(m.name) || 'Someone', verified: m.verified === true, secure: m.secure === true });
   }
   return out;
 }

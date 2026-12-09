@@ -1,12 +1,12 @@
 // Boot: decide whether this tab hosts or joins a room, restore its session after a reload,
 // then wire the Room to the View.
 //
-//   /                     start a new room (then the address becomes /<room>#k=<key>)
-//   /<room>#k=<key>       join with the link's security key (verified)
-//   /<room>               join from a typed code (works, but not verified)
+//   /                     start a new room (then the address becomes /<room>#<key>)
+//   /<room>#<key>         join with the link's security key (verified and encrypted)
 //
 // Session data lives in sessionStorage, per tab: a reload keeps the same room and peer id
-// (the server holds our id for a short grace period), a new tab starts fresh.
+// (the server holds our id for a short grace period), a new tab starts fresh. A guest link
+// without the fragment key is refused: there is no unencrypted way into a room.
 
 import { Room } from './room.js';
 import { View } from './view.js';
@@ -23,15 +23,15 @@ const HOST_KEY = 'filesync.host';
 const guestKey = (roomId) => `filesync.guest.${roomId}`;
 
 function readFragmentKey() {
-  const m = /(?:^#|&)k=([^&]+)/.exec(location.hash);
-  return m && LINK_KEY_RE.test(m[1]) ? m[1] : null;
+  const value = location.hash.slice(1);
+  return LINK_KEY_RE.test(value) ? value : null;
 }
 
 function resolveSession() {
   const path = location.pathname.replace(/^\/+|\/+$/g, '');
   const host = session.getJSON(HOST_KEY);
   if (ROOM_ID_RE.test(path)) {
-    if (host && host.roomId === path) return { role: 'host', ...host };
+    if (host && host.roomId === path && LINK_KEY_RE.test(host.key || '')) return { role: 'host', ...host };
     const key = readFragmentKey();
     const saved = session.getJSON(guestKey(path));
     const guest = saved && typeof saved.id === 'string' && typeof saved.token === 'string'
@@ -42,7 +42,7 @@ function resolveSession() {
   // A fresh room. The host's peer id is the room id.
   const fresh = { roomId: generateRoomId(), token: randomToken(), key: randomLinkKey(), verifier: null };
   session.setJSON(HOST_KEY, fresh);
-  history.replaceState(null, '', `/${fresh.roomId}#k=${fresh.key}`);
+  history.replaceState(null, '', `/${fresh.roomId}#${fresh.key}`);
   return { role: 'host', ...fresh };
 }
 
@@ -80,7 +80,7 @@ function boot() {
     if (room.isHost) session.setJSON(HOST_KEY, { roomId: s.roomId, token: s.token, key: s.key, verifier: room.verifier });
   });
 
-  const shareUrl = () => `${location.origin}/${room.roomId}${s.key ? `#k=${s.key}` : ''}`;
+  const shareUrl = () => `${location.origin}/${room.roomId}${s.key ? `#${s.key}` : ''}`;
   const view = new View(room, {
     shareUrl,
     onRename: (name) => local.set('filesync.name', name),

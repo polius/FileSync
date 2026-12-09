@@ -41,6 +41,7 @@ _PEER_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{16,128}")
 
 # Hard limits
+_PROTOCOL_VERSION = 2                     # clients without the PQ transport are refused
 _MAX_PAYLOAD_BYTES = 32 * 1024           # 32 KiB per incoming message
 _MAX_MSG_PER_SECOND = 100                # per-connection rate limit (all message types)
 _PAIR_WINDOW_SECONDS = 10.0              # sliding-window length for per-target rate limit
@@ -571,6 +572,11 @@ async def signaling(websocket: WebSocket):
         if not isinstance(first, dict) or first.get("type") != "register":
             await _send_json_safe(websocket, {"type": "error", "code": "invalid-message", "message": "First message must be 'register'."})
             await websocket.close(code=_CLOSE_INVALID_REGISTER)
+            return
+        if first.get("v") != _PROTOCOL_VERSION:
+            # No downgrade path: an old client cannot join a room it cannot encrypt.
+            await _send_json_safe(websocket, {"type": "error", "code": "update-required", "message": "This client is too old. Update FileSync and reload."})
+            await websocket.close(code=_CLOSE_INVALID_REGISTER, reason="Update required.")
             return
         candidate_id = first.get("id")
         if not _is_valid_peer_id(candidate_id):

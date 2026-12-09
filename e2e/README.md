@@ -21,6 +21,9 @@ npx playwright install chromium firefox webkit
 # Single-cell smoke (Chromium / SW sink / auto ICE / 100 MB):
 npm run smoke
 
+# Security + chat smoke (Chromium): secure/unverified joins, wrong key refused, messages both ways:
+npm run security
+
 # Full matrix (defaults: all engines, all sinks, auto/stun/turn, 100 MiB):
 npm run matrix
 

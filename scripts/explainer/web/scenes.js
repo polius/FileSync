@@ -17,7 +17,7 @@
           outBack, spring, reveal, el, svg, at, setText, setHTML, words, kin, afterFonts, appFrame } = A;
 
   const ORANGE = "#fc912d", BLUE = "#3d8bfd", GREEN = "#3ec486", AMBER = "#ffc44d";
-  const HOST = "files.example.com", ROOM = "fhp-soyd-xqn", KEY = "7Kp2xQm9vL4nB8wR3tYc1A";
+  const HOST = "files.example.com", ROOM = "fhp-soyd-xqn", KEY = "UPqvySNSnCycnXrtlFONE-aGdTjLJsVbu_485f76INQ";
   const LINK = `https://${HOST}/${ROOM}`;
   const ME = "Teal Bison", G1 = "Sapphire Goose", G2 = "Yellow Raven";
   const FILES = [   // dropped together; the app lists the newest first
@@ -256,7 +256,7 @@
       const size = Math.round(Math.min(260, Math.max(150, (bottom - top) / z)));
       $("qr").style.width = $("qr").style.height = `${size}px`;
     }
-    window.drawQr($("qr"), `${LINK}#k=${KEY}`);
+    window.drawQr($("qr"), `${LINK}#${KEY}`);
     $("password-btn").hidden = !host;
     $("share-title").textContent = host ? "Share the room link with the devices you want to send files to."
       : "You’re in the room. Invite more devices with this link.";
@@ -680,8 +680,8 @@
   function verified(cam, api) {
     const layer = api.layer;
     const LY = 520;
-    const link = at(cam, 960, LY, "link", `<span class="a">${LINK}</span><span class="k">#k=${KEY}</span>`);
-    link.style.fontSize = "38px";
+    const link = at(cam, 960, LY, "link", `<span class="a">${LINK}</span><span class="k">#${KEY}</span>`);
+    link.style.fontSize = "30px";
     const aPart = link.querySelector(".a"), kPart = link.querySelector(".k");
     const brk = el("div", "bracket", cam);
     const ktag = at(cam, 0, 0, "keytag", "the key, after the #");
@@ -701,7 +701,7 @@
       n.innerHTML = `<div class="card glass" style="width:130px;height:130px">${bigIcon(ic, 62)}</div><div class="name" style="font-size:24px">${name}</div>`; return n; };
     const d1 = dev(520, "laptop", ME), d2 = dev(1400, "phone", G1);
     const wire = svg("path", { d: `M600 ${DY - 18} L1320 ${DY - 18}`, fill: "none", stroke: "var(--accent)", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": "2 14" }, g);
-    const keyFly = at(cam, 0, 0, "", `<div style="padding:8px 16px;border-radius:12px;background:var(--orange);color:#1a1205;font:700 26px var(--mono)">#k=…</div>`);
+    const keyFly = at(cam, 0, 0, "", `<div style="padding:8px 16px;border-radius:12px;background:var(--orange);color:#1a1205;font:700 26px var(--mono)">#…</div>`);
     const pill = at(cam, 960, DY - 18, "pill-ok", `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c-.69 0-1.843.265-2.928.56-1.11.3-2.229.655-2.887.87a1.54 1.54 0 0 0-1.044 1.262c-.596 4.477.787 7.795 2.465 9.99a11.8 11.8 0 0 0 2.517 2.453c.386.273.744.482 1.048.625.28.132.581.24.829.24s.548-.108.829-.24a7 7 0 0 0 1.048-.625 11.8 11.8 0 0 0 2.517-2.453c1.678-2.195 3.061-5.513 2.465-9.99a1.54 1.54 0 0 0-1.044-1.263 63 63 0 0 0-2.887-.87C9.843.266 8.69 0 8 0m2.146 5.146a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793z"/></svg>Verified`);
     const nob = at(cam, 960, DY + 105, "sub", "Nobody in between. Not even the server.");
     nob.style.fontSize = "32px";

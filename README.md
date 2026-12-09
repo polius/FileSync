@@ -16,8 +16,8 @@
 
 ## Features
 
-- **Private**: files go straight between browsers, encrypted. The server never sees them.
-- **Verified links**: a key in the link, never sent to the server, proves nobody is in between.
+- **Private**: files and messages go straight between browsers. Secure links are encrypted end-to-end with post-quantum hybrid encryption; the server never sees them.
+- **Post-quantum**: every file, file name and room message is sealed with AES-256-GCM under keys from a hybrid X-Wing (X25519 + ML-KEM-768) handshake.
 - **Any file size**: files stream to disk as they arrive, so memory stays low.
 - **Checked on arrival**: every file is verified with SHA-256 when it lands.
 - **Automatic resume**: interrupted transfers continue from the last byte saved.
@@ -26,6 +26,8 @@
 - **Works across networks**: direct connection when possible, automatic relay when not.
 - **No installs or accounts**: recipients just open a link. Rooms can have a password.
 - **Self-hosted**: one Docker image plus a TURN relay, started with one command.
+
+Security model and limits: [SECURITY.md](SECURITY.md).
 
 ## How it works
 

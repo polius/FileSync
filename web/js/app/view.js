@@ -124,10 +124,11 @@ export class View {
       session.set('filesync.insecureDismissed', '1');
     });
     $('error-retry').addEventListener('click', () => location.reload());
+    $('verify-badge').addEventListener('click', () => this.#openVerify());
 
     // Share
     // The box shows the link up to the room code, which is easy to type; copying (button or
-    // keyboard) gives the full link with the key after the # that makes the join verified.
+    // keyboard) gives the full secure link with the key after the #.
     $('share-link').addEventListener('focus', (ev) => ev.target.select());
     $('share-link').addEventListener('copy', (ev) => {
       const input = ev.target;
@@ -571,6 +572,23 @@ export class View {
     if (text) $('conn-banner-text').textContent = text;
   }
 
+  #openVerify() {
+    const room = this.#room;
+    const verified = room.authenticated;
+    const icon = $('verify-icon');
+    const wrap = $('verify-icon-wrap');
+    $('verify-title').textContent = verified ? 'Verified link' : 'Room ID only';
+    $('verify-sub').textContent = verified ? 'Encrypted, and the room is confirmed.' : 'Encrypted, but we can’t confirm it’s the real room.';
+    $('verify-text').textContent = verified
+      ? 'The full link confirmed it’s the real room. Your files and messages stay private between you and the room.'
+      : 'The full link includes a secret code that confirms it’s the real room. Without it, someone could be between you and the room. Your files and messages are still encrypted in transit.';
+    $('verify-use').hidden = verified;
+    $('verify-examples').hidden = verified;
+    wrap.className = verified ? 'dialog-icon success-text' : 'dialog-icon';
+    icon.setAttribute('href', verified ? '#i-shield-fill-check' : '#i-shield-shaded');
+    $('verify-dialog').showModal();
+  }
+
   #renderJoining() {
     const room = this.#room;
     $('joining-detail').textContent = room.isHost
@@ -622,7 +640,9 @@ export class View {
       document.title = 'FileSync · Room';
       dot.className = `dot ${reconnecting ? 'wait' : 'ok'}`;
       $('status-text').textContent = reconnecting ? 'Reconnecting to the host…' : `Connected to ${host?.name || 'the host'}`;
-      $('share-title').textContent = 'You’re in the room. Invite more devices with this link.';
+      $('share-title').textContent = room.hasKey
+        ? 'You’re in the room. Invite more devices with this secure link.'
+        : 'You’re in the room. Invite more devices with this link.';
     }
 
     const vb = $('verify-badge');
@@ -634,18 +654,25 @@ export class View {
       const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
       icon.append(use);
       const label = document.createElement('span');
-      if (room.verified) {
-        vb.className = 'pill ok';
-        use.setAttribute('href', '#i-shield-fill-check');
+      let showIcon = true;
+      if (room.authenticated) {
+        vb.className = 'pill pill-action ok';
         label.textContent = 'Verified';
-        vb.title = 'The link’s security key confirmed that you’re connected directly to the host, with nobody in between.';
+        vb.title = 'How this link is protected';
+        showIcon = false;
+      } else if (!room.hasKey) {
+        vb.className = 'pill pill-action room-id';
+        label.textContent = 'Room ID only';
+        vb.title = 'What this link means';
+        showIcon = false;
       } else {
-        vb.className = 'pill';
+        vb.className = 'pill pill-action';
         use.setAttribute('href', '#i-info-circle');
-        label.textContent = 'Not verified';
-        vb.title = 'You joined without the security key that shared links include, so FileSync can’t rule out a server in the middle. Use the full shared link to verify.';
+        label.textContent = 'Securing…';
+        vb.title = 'How this link is protected';
       }
-      vb.append(icon, label);
+      if (showIcon) vb.append(icon);
+      vb.append(label);
     }
     $('password-badge').hidden = !room.secured;
     $('password-btn').hidden = !room.isHost;
@@ -658,7 +685,7 @@ export class View {
     const tpl = $('person-tpl');
     const members = [...room.members.values()].sort((a, b) => (b.isHost - a.isHost) || (b.isMe - a.isMe) || a.name.localeCompare(b.name));
     // Rebuild only when the list changes, so the Change name button keeps focus mid-transfer.
-    const key = JSON.stringify([room.isHost, members.map((m) => [m.id, m.name, m.isHost, m.isMe, m.verified])]);
+    const key = JSON.stringify([room.isHost, members.map((m) => [m.id, m.name, m.isHost, m.isMe, m.verified, m.secure])]);
     if (key === this.#peopleKey) return;
     this.#peopleKey = key;
     const hadFocus = list.contains(document.activeElement);
@@ -670,7 +697,8 @@ export class View {
       li.querySelector('.role').setAttribute('aria-label', m.isHost ? 'Host' : 'Connected');
       li.querySelector('.role').setAttribute('role', 'img');
       li.querySelector('.person-name').textContent = m.isMe ? `${m.name} (You)` : m.name;
-      li.querySelector('.verified-tag').toggleAttribute('hidden', !(room.isHost && !m.isMe && m.verified));
+      li.querySelector('.verified-tag').toggleAttribute('hidden', !(room.isHost && !m.isMe && m.secure));
+      li.querySelector('.unverified-tag').toggleAttribute('hidden', m.isMe || m.secure);
       li.querySelector('.rename').hidden = !m.isMe;
       return li;
     });

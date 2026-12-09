@@ -73,11 +73,11 @@ export function randomId() {
 // Secret proving ownership of a peer id to the signaling server (never leaves the tab).
 export const randomToken = () => toBase64Url(randomBytes(24));
 
-// 128-bit link key carried in the URL fragment; browsers never send fragments to servers.
-export const randomLinkKey = () => toBase64Url(randomBytes(16));
+// 256-bit room key carried in the URL fragment; browsers never send fragments to servers.
+export const randomLinkKey = () => toBase64Url(randomBytes(32));
 
 export const ROOM_ID_RE = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
-export const LINK_KEY_RE = /^[A-Za-z0-9_-]{22}$/;
+export const LINK_KEY_RE = /^[A-Za-z0-9_-]{43}$/;
 
 // Room ids read well aloud and type easily: xxx-xxxx-xxx over a-z (~47 bits).
 export function generateRoomId() {

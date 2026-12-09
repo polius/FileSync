@@ -17,7 +17,7 @@ const { derivePasswordKey } = await import('../../web/js/app/crypto.js');
 const { downloadZip } = await import('../../web/js/vendors/client-zip.min.js');
 
 const ROOM = 'abc-defg-hij';
-const KEY = 'AAAAAAAAAAAAAAAAAAAAAA';
+const KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const FAST = {
   requestTimeoutMs: 300, resumeDelaysMs: [20, 20, 20], hostReturnWindowMs: 600, hostByeWindowMs: 300,
   joinRetryMs: 300, authWindowMs: 60_000, memberWaitMs: 300, stallMs: 400,
@@ -66,15 +66,60 @@ test('guests join, everyone sees the same members, and the link is verified with
   const host = make({ role: 'host', name: 'Hana' });
   await joined(host);
   const a = make({ role: 'guest', name: 'Ann' });
+  await joined(a);
+  await until(() => a.members.size === 2 && host.members.size === 2);
+  assert.deepEqual([...a.members.values()].map((m) => m.name).sort(), ['Ann', 'Hana']);
+  assert.equal(a.verified, true, 'joined with the key');
+  assert.equal(host.members.get(a.me.id).verified, true);
+
+  // A typed room code has no fragment key; it joins in unverified mode.
+  const b = make({ role: 'guest', name: 'Bob', key: null });
+  await joined(b);
+  await until(() => host.members.size === 3);
+  assert.equal(b.hasKey, false);
+  assert.equal(b.authenticated, false);
+  assert.equal(host.members.get(b.me.id).secure, false);
+});
+
+test('a keyless guest joins unverified and still talks to the host', async () => {
+  const { make, sinks } = setup();
+  const host = make({ role: 'host', name: 'Hana' });
+  await joined(host);
+  const g = make({ role: 'guest', name: 'Gus', key: null });
+  await joined(g);
+  await until(() => host.members.size === 2);
+  assert.equal(g.hasKey, false);
+  assert.equal(host.members.get(g.me.id).secure, false);
+
+  const { bytes, entry } = fileEntry('hello.txt', 40_000);
+  host.addFiles([entry]);
+  const f = await until(() => [...g.files.values()][0]);
+  await g.download(f.id);
+  await until(() => f.status === 'done');
+  assert.deepEqual(sinks[0].bytes(), bytes);
+
+  g.sendText('hello from the unverified guest');
+  await until(() => host.texts.some((t) => t.body === 'hello from the unverified guest'));
+});
+
+test('secure and keyless guests can still transfer directly in open mode', async () => {
+  const { make, sinks } = setup();
+  const host = make({ role: 'host', name: 'Hana' });
+  await joined(host);
+  const a = make({ role: 'guest', name: 'Ann' });
   const b = make({ role: 'guest', name: 'Bob', key: null });
   await joined(a);
   await joined(b);
-  await until(() => a.members.size === 3 && b.members.size === 3 && host.members.size === 3);
-  assert.deepEqual([...a.members.values()].map((m) => m.name).sort(), ['Ann', 'Bob', 'Hana']);
-  assert.equal(a.verified, true, 'joined with the key');
-  assert.equal(b.verified, false, 'typed code, no key');
-  assert.equal(host.members.get(a.me.id).verified, true);
-  assert.equal(host.members.get(b.me.id).verified, false);
+  await until(() => host.members.size === 3 && a.members.size === 3 && b.members.size === 3);
+  assert.equal(host.members.get(a.me.id).secure, true);
+  assert.equal(host.members.get(b.me.id).secure, false);
+
+  const { bytes, entry } = fileEntry('mixed.bin', 60_000);
+  a.addFiles([entry]);
+  const f = await until(() => [...b.files.values()][0]);
+  await b.download(f.id);
+  await until(() => f.status === 'done');
+  assert.deepEqual(sinks[0].bytes(), bytes);
 });
 
 test('host files reach guests and download intact; the owner sees who received them', async () => {
