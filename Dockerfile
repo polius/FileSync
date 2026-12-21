@@ -3,11 +3,13 @@
 # docker build --no-cache --platform linux/amd64 -t filesync --output=type=docker,dest=filesync.tar .
 # Releases pass the version: docker build --build-arg VERSION=4.5.0 -t filesync .
 
+# Base images are pinned by digest; Dependabot updates the tag and digest together.
+
 # ==============================
 # Stage 1: Build Python dependencies
 # ==============================
 # Python version: keep in step with .python-version (CI checks it).
-FROM python:3.15-alpine AS builder
+FROM python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS builder
 
 # Install build dependencies
 RUN apk add --no-cache --virtual .build-deps build-base libffi-dev musl-dev python3-dev
@@ -30,7 +32,7 @@ RUN find /install/lib/ -path "*/site-packages/tests" -type d -exec rm -rf {} + \
 # ==============================
 # Stage 2: Runtime image
 # ==============================
-FROM python:3.15-alpine
+FROM python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS runtime
 
 # Nginx, tini (PID 1: forwards signals and reaps zombies), su-exec (run the backend
 # unprivileged), bash (the entrypoint's `wait -n`: busybox ash's never returns for a child
