@@ -39,25 +39,19 @@ function readOverride() {
   return mode; // null means "auto"
 }
 
-// Per-sink availability — populated at module load and refreshed when the SW activates.
+// Per-sink availability before any async probes — populated at module load and refined
+// when the Service Worker and browser storage are checked.
 // Each entry: { available: bool, reason: string }
 // `reason` is human-readable ("Requires HTTPS or localhost", "Not supported by this
 // browser", "Available") so the diagnostic page can render it verbatim.
-function detectSinkAvailability() {
-  const secure = typeof window !== 'undefined' && window.isSecureContext === true;
+export function sinkAvailabilityFrom({ secure, hasFsApi, hasSwApi }) {
   const out = {
     fs:   { available: false, reason: '' },
     sw:   { available: false, reason: '' },
     blob: { available: true,  reason: 'Available (always — fallback path).' },
   };
 
-  if (typeof window === 'undefined') {
-    out.fs.reason = 'Not in a browser context.';
-    out.sw.reason = 'Not in a browser context.';
-    return out;
-  }
-
-  if (typeof window.showSaveFilePicker !== 'function') {
+  if (!hasFsApi) {
     out.fs.reason = 'Not supported by this browser (Chromium-only API).';
   } else if (!secure) {
     out.fs.reason = 'Requires HTTPS or localhost (secure context).';
@@ -66,24 +60,53 @@ function detectSinkAvailability() {
     out.fs.reason = 'Available.';
   }
 
-  if (!('serviceWorker' in navigator)) {
+  if (!hasSwApi) {
     out.sw.reason = 'Not supported by this browser.';
   } else if (!secure) {
     out.sw.reason = 'Requires HTTPS or localhost (secure context).';
   } else {
     // Pre-SW-registration: API exists and context is OK, but the worker may not be
-    // active yet. We mark available=true and let serviceWorkerReady refine this.
+    // active yet. We mark available=true and let registerServiceWorker refine this.
     out.sw.available = true;
     out.sw.reason = 'Available (Service Worker registering…).';
   }
   return out;
 }
 
-function detectAuto(avail) {
+function detectSinkAvailability() {
+  if (typeof window === 'undefined') {
+    const out = sinkAvailabilityFrom({ secure: false, hasFsApi: false, hasSwApi: false });
+    out.fs.reason = 'Not in a browser context.';
+    out.sw.reason = 'Not in a browser context.';
+    return out;
+  }
+  return sinkAvailabilityFrom({
+    secure: window.isSecureContext === true,
+    hasFsApi: typeof window.showSaveFilePicker === 'function',
+    hasSwApi: typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
+  });
+}
+
+export function detectAuto(avail) {
   // Selection priority: FS > SW > Blob. Same order as defined in the public docs.
   if (avail.fs.available)  return 'fs';
   if (avail.sw.available)  return 'sw';
   return 'blob';
+}
+
+// Non-destructive OPFS probe. Private windows and locked-down contexts can expose the API
+// and still reject getDirectory(), so check before telling the UI the staged sink works.
+export async function probeOpfsStorage() {
+  if (typeof navigator === 'undefined' || !navigator.storage || typeof navigator.storage.getDirectory !== 'function') {
+    return { available: false, reason: 'Origin private file system (OPFS) is not available in this browser.' };
+  }
+  try {
+    await navigator.storage.getDirectory();
+    return { available: true, reason: 'Available.' };
+  } catch (err) {
+    const detail = err && err.name ? ` (${err.name})` : '';
+    return { available: false, reason: `Browser storage (OPFS) is unavailable in this window${detail}.` };
+  }
 }
 
 const _initialAvailability = detectSinkAvailability();
@@ -93,7 +116,10 @@ export const sinkState = {
   availability: _initialAvailability,     // per-sink { available, reason }
   auto: detectAuto(_initialAvailability), // what auto would pick right now
   serviceWorkerReady: false,              // set true once SW registration resolves
+  serviceWorkerError: null,               // null | 'unsupported' | 'insecure' | 'registration' | 'activation'
   serviceWorkerRegistration: null,
+  storage: { checked: false, available: false, reason: 'Not checked yet.' },
+  ready: false,                           // true after SW and storage probes have settled
 };
 
 export function activeMode() {
@@ -119,54 +145,77 @@ export function resolveSinkMode() {
 // 5xx on the script fetch) hangs onLoad() forever and the user sees a blank page.
 const _SW_ACTIVATION_TIMEOUT_MS = 10_000;
 
-export async function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  if (!window.isSecureContext) return; // SW only works in secure contexts
-  try {
-    // updateViaCache:'none' — SW update checks must never be served from the
-    // HTTP cache, or a deployed worker fix can stay invisible for hours.
-    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
-    sinkState.serviceWorkerRegistration = reg;
-    if (reg.active) {
-      sinkState.serviceWorkerReady = true;
-    } else {
-      const activated = await new Promise((resolve) => {
-        const worker = reg.installing || reg.waiting;
-        if (!worker) { resolve(false); return; }
-        let done = false;
-        const finish = (ok) => { if (done) return; done = true; resolve(ok); };
-        worker.addEventListener('statechange', () => {
-          // 'activated' is the only success state. 'redundant' means the worker was
-          // discarded (install failed, or a newer registration superseded it). Either
-          // of those resolves us — without 'redundant' we'd hang on a failed install.
-          if (worker.state === 'activated') finish(true);
-          else if (worker.state === 'redundant') finish(false);
-        });
-        // Hard timeout so a worker stuck in 'installing' doesn't block app boot.
-        setTimeout(() => finish(false), _SW_ACTIVATION_TIMEOUT_MS);
-      });
-      sinkState.serviceWorkerReady = activated;
-    }
-    if (sinkState.serviceWorkerReady) {
-      // SW just became active — refine its availability reason and re-resolve auto.
-      if (sinkState.availability.sw.available) {
-        sinkState.availability.sw.reason = 'Available (Service Worker active).';
-      }
-      // Best-effort cleanup of staging files left by an abandoned paused download.
-      sweepStaleStaging();
-    } else {
-      // Registration succeeded but the worker never reached 'activated'. Don't lie about
-      // sw availability — the next openSink call would throw otherwise.
-      sinkState.availability.sw.available = false;
-      sinkState.availability.sw.reason = 'Service Worker registered but did not activate within '
-        + (_SW_ACTIVATION_TIMEOUT_MS / 1000) + 's (stuck or marked redundant).';
-    }
-    sinkState.auto = detectAuto(sinkState.availability);
-  } catch (err) {
-    console.warn('Service Worker registration failed:', err);
+async function refineStorageAvailability() {
+  const storage = await probeOpfsStorage();
+  sinkState.storage = { checked: true, ...storage };
+  if (!storage.available && sinkState.availability.sw.available) {
     sinkState.availability.sw.available = false;
-    sinkState.availability.sw.reason = 'Registration failed: ' + (err && err.message || err);
+    sinkState.availability.sw.reason = storage.reason;
+  }
+}
+
+export async function registerServiceWorker() {
+  try {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      sinkState.serviceWorkerError = 'unsupported';
+      return;
+    }
+    if (!window.isSecureContext) {
+      sinkState.serviceWorkerError = 'insecure';
+      return; // SW only works in secure contexts
+    }
+    try {
+      // updateViaCache:'none' — SW update checks must never be served from the
+      // HTTP cache, or a deployed worker fix can stay invisible for hours.
+      const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+      sinkState.serviceWorkerRegistration = reg;
+      if (reg.active) {
+        sinkState.serviceWorkerReady = true;
+      } else {
+        const activated = await new Promise((resolve) => {
+          const worker = reg.installing || reg.waiting;
+          if (!worker) { resolve(false); return; }
+          let done = false;
+          const finish = (ok) => { if (done) return; done = true; resolve(ok); };
+          worker.addEventListener('statechange', () => {
+            // 'activated' is the only success state. 'redundant' means the worker was
+            // discarded (install failed, or a newer registration superseded it). Either
+            // of those resolves us — without 'redundant' we'd hang on a failed install.
+            if (worker.state === 'activated') finish(true);
+            else if (worker.state === 'redundant') finish(false);
+          });
+          // Hard timeout so a worker stuck in 'installing' doesn't block app boot.
+          setTimeout(() => finish(false), _SW_ACTIVATION_TIMEOUT_MS);
+        });
+        sinkState.serviceWorkerReady = activated;
+      }
+      if (sinkState.serviceWorkerReady) {
+        // SW just became active — refine its availability reason and re-resolve auto.
+        if (sinkState.availability.sw.available) {
+          sinkState.availability.sw.reason = 'Available (Service Worker active).';
+        }
+        // Best-effort cleanup of staging files left by an abandoned paused download.
+        sweepStaleStaging();
+      } else {
+        // Registration succeeded but the worker never reached 'activated'. Don't lie about
+        // sw availability — the next openSink call would throw otherwise.
+        sinkState.serviceWorkerError = 'activation';
+        sinkState.availability.sw.available = false;
+        sinkState.availability.sw.reason = 'Service Worker registered but did not activate within '
+          + (_SW_ACTIVATION_TIMEOUT_MS / 1000) + 's (stuck or marked redundant).';
+      }
+    } catch (err) {
+      console.warn('Service Worker registration failed:', err);
+      sinkState.serviceWorkerError = 'registration';
+      sinkState.availability.sw.available = false;
+      sinkState.availability.sw.reason = 'Registration failed: ' + (err && err.message || err);
+    }
+  } finally {
+    // Probe browser storage even when SW registration fails, so the UI can explain why
+    // Blob mode is in effect instead of assuming the API check was enough.
+    try { await refineStorageAvailability(); } catch {}
     sinkState.auto = detectAuto(sinkState.availability);
+    sinkState.ready = true;
   }
 }
 
@@ -432,7 +481,9 @@ export async function openSink({ id, name, mime }) {
     // Otherwise, try the next available option down the chain.
     if (mode === 'fs') {
       try {
-        if (sinkState.serviceWorkerReady) return await openSwSink({ id, name, mime });
+        if (sinkState.serviceWorkerReady && sinkState.availability.sw.available) {
+          return await openSwSink({ id, name, mime });
+        }
       } catch (swErr) {
         if (swErr && swErr.name === 'AbortError') throw swErr;
       }
@@ -441,6 +492,28 @@ export async function openSink({ id, name, mime }) {
     if (mode === 'sw') return openBlobSink({ name, mime });
     throw err;
   }
+}
+
+// ---- Large-file warnings ------------------------------------------------------------
+
+// Blob mode keeps the whole received file in memory. Below this size that is harmless;
+// from here up, warn before the download starts when Blob is the effective sink.
+export const LARGE_BLOB_WARNING_BYTES = 400 * 1024 * 1024;
+
+export function buildLargeDownloadWarning({ bytes, forced, auto }) {
+  if (!Number.isFinite(bytes) || bytes < LARGE_BLOB_WARNING_BYTES) return null;
+  if ((forced || auto) !== 'blob') return null;
+  return {
+    text: 'Large downloads may fail. Try a normal window (not private or incognito), or use Chrome or Firefox.',
+  };
+}
+
+export function largeDownloadWarning(bytes) {
+  return buildLargeDownloadWarning({
+    bytes,
+    forced: sinkState.forced,
+    auto: sinkState.auto,
+  });
 }
 
 // ---- Dev badge --------------------------------------------------------------------

@@ -6,6 +6,7 @@ import { formatBytes, formatRate, formatDuration } from './util.js';
 import { filesFromInput, filesFromDrop, filesFromPaste, typeLabel } from './files.js';
 import { drawQr } from './qr.js';
 import { local, session } from './storage.js';
+import { largeDownloadWarning } from './sink.js';
 
 const $ = (id) => document.getElementById(id);
 const THEMES = ['auto', 'light', 'dark'];
@@ -64,6 +65,7 @@ export class View {
       $('insecure-banner').hidden = false;
     }
     this.schedule();
+    if (this.#opts.sinkReady) this.#opts.sinkReady.then(() => this.schedule());
   }
 
   schedule() {
@@ -735,6 +737,12 @@ export class View {
     const downloadable = files.filter((f) => !f.mine && ['available', 'done', 'failed'].includes(f.status) && room.members.has(f.owner));
     $('download-all-btn').hidden = downloadable.length < 2 || room.bundle?.state === 'running';
     $('download-all-label').textContent = `Download all (${downloadable.length})`;
+    const downloadTotal = downloadable.reduce((sum, f) => sum + f.size, 0);
+    const allWarning = downloadable.length >= 2 && room.bundle?.state !== 'running'
+      ? largeDownloadWarning(downloadTotal)
+      : null;
+    $('download-all-warning').hidden = !allWarning;
+    if (allWarning) $('download-all-warning-text').textContent = allWarning.text;
   }
 
   #renderFile(li, f) {
@@ -745,6 +753,7 @@ export class View {
 
     const meta = li.querySelector('.file-meta');
     const note = li.querySelector('.file-note');
+    const warning = li.querySelector('.file-warning');
     const bar = li.querySelector('.bar');
     const recv = li.querySelector('.receivers');
     const show = { download: false, resume: false, retry: false, cancel: false, remove: false };
@@ -868,6 +877,10 @@ export class View {
     note.className = `file-note ${noteKind}`;
     note.textContent = noteText;
     if (f.status === 'done' && f.sha256) note.title = `SHA-256: ${f.sha256}`; else note.removeAttribute('title');
+    const canStart = !f.mine && !inBundle && ['available', 'done', 'failed'].includes(f.status);
+    const fileWarning = canStart ? largeDownloadWarning(f.size) : null;
+    warning.hidden = !fileWarning;
+    if (fileWarning) warning.querySelector('.warning-text').textContent = fileWarning.text;
     // v1 row marker: arrow for direction, spinner while moving, check or cross when settled.
     const busy = !f.mine && ['waiting', 'queued', 'transferring', 'retrying'].includes(f.status);
     const state = li.querySelector('.state');
