@@ -204,6 +204,12 @@
           <h2 id="files-title">Files <span class="count" id="files-count"></span></h2>
           <span class="side end"><button type="button" class="header-action" id="download-all-btn" hidden><svg class="icon"><use href="#i-cloud-arrow-down-fill"/></svg><span id="download-all-label">Download all</span></button></span>
         </header>
+        <div class="files-warning" id="download-all-warning" hidden>
+          <span class="warning-icon" aria-hidden="true"><svg class="icon"><use href="#i-exclamation-triangle-fill"/></svg></span>
+          <div class="warning-copy">
+            <span class="warning-text" id="download-all-warning-text"></span>
+          </div>
+        </div>
         <div class="bundle" id="bundle" hidden>
           <div class="bundle-text">
             <p class="bundle-title" id="bundle-title"></p>
@@ -377,6 +383,10 @@
         <p class="file-meta"></p>
         <div class="bar" hidden><span></span></div>
         <p class="file-note" hidden></p>
+        <div class="file-warning" hidden>
+          <span class="warning-icon" aria-hidden="true"><svg class="icon"><use href="#i-exclamation-triangle-fill"/></svg></span>
+          <div class="warning-copy"><span class="warning-text"></span></div>
+        </div>
         <details class="receivers" hidden><summary><svg class="icon state"><use/></svg><span class="recv-summary"></span><svg class="icon chev"><use href="#i-chevron-down"/></svg></summary><ul></ul></details>
       </div>
       <div class="file-actions">

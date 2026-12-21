@@ -83,6 +83,7 @@ function boot() {
   const shareUrl = () => `${location.origin}/${room.roomId}${s.key ? `#${s.key}` : ''}`;
   const view = new View(room, {
     shareUrl,
+    sinkReady: swReady,
     onRename: (name) => local.set('filesync.name', name),
     onNewRoom: () => {
       const go = () => {
