@@ -24,10 +24,12 @@ function readOverride() {
   try {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = params.get('sink');
-    if (fromQuery && SINK_MODES.includes(fromQuery)) {
+    if (fromQuery === 'auto') {
+      // "auto" means "no override": clear the stored one and let detectAuto() choose.
+      window.sessionStorage.removeItem('filesync.sink');
+    } else if (fromQuery && SINK_MODES.includes(fromQuery)) {
       mode = fromQuery;
-      if (mode === 'auto') window.sessionStorage.removeItem('filesync.sink');
-      else window.sessionStorage.setItem('filesync.sink', mode);
+      window.sessionStorage.setItem('filesync.sink', mode);
     }
     if (!mode) {
       const stored = window.sessionStorage.getItem('filesync.sink');
@@ -251,6 +253,70 @@ function reclaimDelivered() {
   }
 }
 
+// Safari has OPFS and sync access handles since 15.2 but only gained createWritable()
+// (FileSystemWritableFileStream) in Safari 26. Without this writer the staged sink threw
+// there and silently fell back to the in-memory Blob sink, which holds a >400 MB file
+// entirely in RAM. A dedicated worker writes the same OPFS file through a sync handle.
+function openSyncWriter(name) {
+  if (typeof Worker !== 'function') return Promise.reject(new Error('Web Workers are not available.'));
+  const worker = new Worker(new URL('./opfs-writer-worker.js', import.meta.url), { type: 'module' });
+  let seq = 0;
+  let stopped = false;
+  const pending = new Map();
+  const stop = (reason = 'OPFS writer stopped.') => {
+    if (stopped) return;
+    stopped = true;
+    for (const p of pending.values()) p.reject(new Error(reason));
+    pending.clear();
+    try { worker.terminate(); } catch {}
+  };
+  worker.onmessage = (ev) => {
+    const { id, ok, error } = ev.data || {};
+    const p = pending.get(id);
+    if (!p) return;
+    pending.delete(id);
+    if (ok) p.resolve(); else p.reject(new Error(error || 'OPFS write failed.'));
+  };
+  worker.onerror = () => stop('OPFS writer failed to start.');
+  const call = (msg) => new Promise((resolve, reject) => {
+    if (stopped) return reject(new Error('OPFS writer stopped.'));
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ ...msg, id });
+  });
+  let at = 0;
+  return call({ op: 'open', name }).then(() => ({
+    async write(chunk) {
+      await call({ op: 'write', bytes: chunk, at });
+      at += chunk.byteLength;
+    },
+    async close() {
+      try { await call({ op: 'close' }); } finally { stop(); }
+    },
+    async abort() {
+      try { await call({ op: 'abort' }); } catch {}
+      stop();
+    },
+  }), (err) => { stop(); throw err; });
+}
+
+async function openOpfsWriter(handle, name) {
+  if (typeof handle.createWritable === 'function') {
+    try {
+      const writable = await handle.createWritable();
+      return {
+        write: (chunk) => writable.write(chunk),
+        close: () => writable.close(),
+        abort: async () => { try { await writable.close(); } catch {} },
+      };
+    } catch {
+      // A browser can expose createWritable() but not support it (e.g. a stub or a
+      // context whose OPFS is read-only): try the sync access handle before giving up.
+    }
+  }
+  return openSyncWriter(name);
+}
+
 async function openSwSink({ id, name, mime }) {
   if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') {
     throw new Error('OPFS is not available in this browser.');
@@ -261,14 +327,23 @@ async function openSwSink({ id, name, mime }) {
   // Leftover staging from an earlier session with this id is dead weight — drop it.
   try { await root.removeEntry(stagingName); } catch {}
   const handle = await root.getFileHandle(stagingName, { create: true });
-  const writable = await handle.createWritable();
+  if (typeof handle.getFile !== 'function') {
+    throw new Error('OPFS file access is not available in this browser.');
+  }
+  let writer;
+  try {
+    writer = await openOpfsWriter(handle, stagingName);
+  } catch (err) {
+    try { await root.removeEntry(stagingName); } catch {}
+    throw err;
+  }
 
   // Hand the staged file to the browser as a download. The Blob behind the link is the file
   // on disk, so the browser copies it by itself and none of it passes through this page.
   // Pumping it through the Service Worker instead read the file a second time in script,
   // and Firefox holds such a response in memory: about 3 GiB for a 1 GiB file.
   const deliver = async () => {
-    await writable.close();
+    await writer.close();
     const file = await handle.getFile();
     // slice() only relabels the same bytes on disk with the file's type; nothing is read.
     const url = URL.createObjectURL(mime ? file.slice(0, file.size, mime) : file);
@@ -283,10 +358,10 @@ async function openSwSink({ id, name, mime }) {
 
   return {
     mode: 'sw',
-    async write(chunk) { await writable.write(chunk); },
+    async write(chunk) { await writer.write(chunk); },
     async close() { await deliver(); },
     async abort() {
-      try { await writable.close(); } catch {}
+      try { await writer.abort(); } catch {}
       try { await root.removeEntry(stagingName); } catch {}
     },
   };
