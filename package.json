@@ -14,6 +14,6 @@
     "@noble/post-quantum": "0.8.0",
     "esbuild": "0.28.2",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.1"
   }
 }
