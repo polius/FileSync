@@ -152,8 +152,8 @@ button { font: inherit; color: inherit; }
 /* ---- Top navigation (v1: "Dark | About" in the corner) ---------------------------- */
 
 .topnav { position: absolute; top: 0; right: 0; z-index: 100; display: flex; align-items: center; gap: 2px; padding: 10px 16px; background: var(--bg); border-bottom-left-radius: var(--radius); font-size: 14px; font-weight: 500; color: var(--nav); }
-.nav-link { background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--nav); font-weight: 500; }
-.nav-link:hover { background: var(--surface); color: var(--strong); }
+.nav-link { background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--nav); font-weight: 500; text-decoration: none; }
+.nav-link:hover { background: var(--surface); color: var(--strong); text-decoration: none; }
 .sep { opacity: 0.6; }
 
 /* ---- Page and brand ---------------------------------------------------------------- */

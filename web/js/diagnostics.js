@@ -1,4 +1,4 @@
-// FileSync diagnostics page logic (extracted from test.html so the site CSP can
+// FileSync diagnostics page logic (extracted from diagnostics.html so the site CSP can
 // keep script-src 'self'). Loads as a module at the end of <body> — the DOM is
 // already parsed and DOMContentLoaded still fires after this runs.
 import { PROTOCOL_VERSION } from './app/protocol-version.js';
