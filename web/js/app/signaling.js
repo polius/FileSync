@@ -14,11 +14,11 @@
 // it cannot encrypt.
 
 import { Emitter, sleep } from './util.js';
+import { PROTOCOL_VERSION } from './protocol-version.js';
 
 const PING_MS = 20_000;
 const MAX_QUEUE = 500;
 const ICE_REFRESH_MARGIN_S = 600;
-const PROTOCOL_VERSION = 2;
 
 // Close codes that mean "don't retry": the id is someone else's, our own newer tab took
 // over, or we sent something the server rejects outright.

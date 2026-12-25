@@ -2,11 +2,20 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createHash, createHmac, randomBytes as nodeRandom } from 'node:crypto';
 
 const util = await import('../../web/js/app/util.js');
 const cryptoMod = await import('../../web/js/app/crypto.js');
 const protocol = await import('../../web/js/app/protocol.js');
+const { PROTOCOL_VERSION } = await import('../../web/js/app/protocol-version.js');
+
+test('signaling protocol version matches the Python server', () => {
+  const src = fs.readFileSync(new URL('../../api/signaling.py', import.meta.url), 'utf8');
+  const match = src.match(/^_PROTOCOL_VERSION\s*=\s*(\d+)/m);
+  assert.ok(match, '_PROTOCOL_VERSION not found in api/signaling.py');
+  assert.equal(PROTOCOL_VERSION, Number(match[1]));
+});
 
 // ---- util --------------------------------------------------------------------------------
 

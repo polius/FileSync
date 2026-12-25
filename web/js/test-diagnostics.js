@@ -1,6 +1,8 @@
 // FileSync diagnostics page logic (extracted from test.html so the site CSP can
-// keep script-src 'self'). Loads at the end of <body> — same execution order as
-// the previous inline block.
+// keep script-src 'self'). Loads as a module at the end of <body> — the DOM is
+// already parsed and DOMContentLoaded still fires after this runs.
+import { PROTOCOL_VERSION } from './app/protocol-version.js';
+
 const IP = document.getElementById('ip');
 const Stun = document.getElementById('stun');
 const Turn = document.getElementById('turn');
@@ -438,7 +440,7 @@ function openWs(url, id) {
       reject(new Error('WebSocket open timed out after 5s'));
     }, 5000);
     ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'register', id, token: randomToken() }));
+      ws.send(JSON.stringify({ type: 'register', id, token: randomToken(), v: PROTOCOL_VERSION }));
     };
     const onMsg = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
