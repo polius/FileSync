@@ -105,7 +105,7 @@ Open these on your server's firewall (and in your cloud provider's security grou
 
 Most transfers connect directly. The relay range carries traffic only when one side is behind a strict firewall or symmetric NAT. Each pair of devices uses at most one relay port, so the default range serves about 100 relayed pairs at once.
 
-If something doesn't work on a device, open `/test.html` on it for a diagnostic report.
+If something doesn't work on a device, open `/diagnostics` on it for a diagnostic report.
 
 ### Configuration (optional)
 

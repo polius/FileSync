@@ -1,4 +1,4 @@
-/* Diagnostics page (test.html). Kept separate from the app so it renders even when the app is broken. */
+/* Diagnostics page (diagnostics.html). Kept separate from the app so it renders even when the app is broken. */
 /* Self-hosted Public Sans so the page renders identically offline / when the CDN is blocked.
    This page is deliberately dependency-free: no bundler, no app modules — it must work
    even when the rest of FileSync is broken. */
