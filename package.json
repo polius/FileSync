@@ -11,7 +11,7 @@
   "devDependencies": {
     "@noble/ciphers": "2.5.0",
     "@noble/hashes": "2.5.1",
-    "@noble/post-quantum": "0.8.0",
+    "@noble/post-quantum": "0.8.1",
     "esbuild": "0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.1"
