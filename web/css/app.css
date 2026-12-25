@@ -152,12 +152,12 @@ button { font: inherit; color: inherit; }
 /* ---- Top navigation (v1: "Dark | About" in the corner) ---------------------------- */
 
 .topnav { position: absolute; top: 0; right: 0; z-index: 100; display: flex; align-items: center; gap: 2px; padding: 10px 16px; background: var(--bg); border-bottom-left-radius: var(--radius); font-size: 14px; font-weight: 500; color: var(--nav); }
-.nav-link { background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--nav); font-weight: 500; text-decoration: none; }
+.nav-link { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--nav); font-weight: 500; text-decoration: none; }
 .nav-link:hover { background: var(--surface); color: var(--strong); text-decoration: none; }
 .nav-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.nav-link .external-icon { flex: none; width: 11px; height: 11px; opacity: 1; stroke: currentColor; stroke-width: 0.8; }
 .sep { opacity: 0.6; }
 .theme-wrap { position: relative; display: flex; align-items: center; }
-#theme-btn { display: inline-flex; align-items: center; gap: 4px; }
 #theme-btn .theme-chev { width: 11px; height: 11px; transition: transform 0.15s ease; }
 #theme-btn[aria-expanded="true"] .theme-chev { transform: rotate(180deg); }
 .theme-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 110; min-width: 148px; display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); }
