@@ -154,7 +154,18 @@ button { font: inherit; color: inherit; }
 .topnav { position: absolute; top: 0; right: 0; z-index: 100; display: flex; align-items: center; gap: 2px; padding: 10px 16px; background: var(--bg); border-bottom-left-radius: var(--radius); font-size: 14px; font-weight: 500; color: var(--nav); }
 .nav-link { background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--nav); font-weight: 500; text-decoration: none; }
 .nav-link:hover { background: var(--surface); color: var(--strong); text-decoration: none; }
+.nav-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .sep { opacity: 0.6; }
+.theme-wrap { position: relative; display: flex; align-items: center; }
+#theme-btn { display: inline-flex; align-items: center; gap: 4px; }
+#theme-btn .theme-chev { width: 11px; height: 11px; transition: transform 0.15s ease; }
+#theme-btn[aria-expanded="true"] .theme-chev { transform: rotate(180deg); }
+.theme-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 110; min-width: 148px; display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); }
+.theme-option { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: 500 14px/1.2 var(--font); text-align: left; white-space: nowrap; cursor: pointer; }
+.theme-option:hover { background: var(--surface-head); color: var(--strong); }
+.theme-option[aria-checked="true"] { color: var(--strong); font-weight: 600; }
+.theme-option .icon { width: 14px; height: 14px; color: var(--url); visibility: hidden; }
+.theme-option[aria-checked="true"] .icon { visibility: visible; }
 
 /* ---- Page and brand ---------------------------------------------------------------- */
 
@@ -580,6 +591,7 @@ textarea { resize: none; display: block; }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
 @media (max-width: 420px) {
   .file-thumb { width: 34px; height: 34px; }
+  .theme-prefix { display: none; }
 }
 @media (max-width: 374px) {
   .box { padding: 16px; }

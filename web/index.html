@@ -77,7 +77,26 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <nav class="topnav" aria-label="App">
-    <button type="button" class="nav-link" id="theme-btn"><span id="theme-label">Auto</span></button>
+    <div class="theme-wrap">
+      <button type="button" class="nav-link" id="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu">
+        <span class="theme-prefix" aria-hidden="true">Theme: </span><span id="theme-label">System</span>
+        <svg class="icon theme-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div class="theme-menu" id="theme-menu" role="menu" aria-labelledby="theme-btn" hidden>
+        <button type="button" class="theme-option" role="menuitemradio" aria-checked="true" data-theme-mode="auto">
+          <span>System</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-check-lg"/></svg>
+        </button>
+        <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-mode="light">
+          <span>Light</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-check-lg"/></svg>
+        </button>
+        <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-mode="dark">
+          <span>Dark</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-check-lg"/></svg>
+        </button>
+      </div>
+    </div>
     <span class="sep" aria-hidden="true">|</span>
     <button type="button" class="nav-link" id="about-btn" aria-controls="about-panel" aria-expanded="false">About</button>
     <span class="sep" aria-hidden="true">|</span>
