@@ -10,7 +10,7 @@ import { largeDownloadWarning } from './sink.js';
 
 const $ = (id) => document.getElementById(id);
 const THEMES = ['auto', 'light', 'dark'];
-const THEME_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+const THEME_LABEL = { auto: 'System', light: 'Light', dark: 'Dark' };
 const URL_RE = /^https?:\/\/[^\s<>"']+$/i;
 const UNDO_MS = 6000;
 const copyTimers = new WeakMap();
@@ -108,9 +108,50 @@ export class View {
   #bind() {
     const room = this.#room;
 
-    $('theme-btn').addEventListener('click', () => {
-      const current = local.get('filesync.theme') || 'auto';
-      this.#applyTheme(THEMES[(THEMES.indexOf(current) + 1) % THEMES.length], true);
+    const themeBtn = $('theme-btn');
+    const themeMenu = $('theme-menu');
+    const themeOptions = [...themeMenu.querySelectorAll('[data-theme-mode]')];
+    const setThemeMenu = (open, restoreFocus = false) => {
+      themeMenu.hidden = !open;
+      themeBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        const selected = themeOptions.find((o) => o.getAttribute('aria-checked') === 'true') || themeOptions[0];
+        selected.focus();
+      } else if (restoreFocus) {
+        themeBtn.focus();
+      }
+    };
+    themeBtn.addEventListener('click', () => setThemeMenu(themeMenu.hidden));
+    themeMenu.addEventListener('click', (ev) => {
+      const opt = ev.target.closest('[data-theme-mode]');
+      if (!opt) return;
+      this.#applyTheme(opt.dataset.themeMode, true);
+      setThemeMenu(false, true);
+    });
+    themeMenu.addEventListener('keydown', (ev) => {
+      const idx = themeOptions.indexOf(document.activeElement);
+      let next = -1;
+      if (ev.key === 'ArrowDown') next = (idx + 1) % themeOptions.length;
+      else if (ev.key === 'ArrowUp') next = (idx - 1 + themeOptions.length) % themeOptions.length;
+      else if (ev.key === 'Home') next = 0;
+      else if (ev.key === 'End') next = themeOptions.length - 1;
+      else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        setThemeMenu(false, true);
+        return;
+      } else if (ev.key === 'Tab') {
+        setThemeMenu(false);
+        return;
+      }
+      if (next >= 0) {
+        ev.preventDefault();
+        themeOptions[next].focus();
+      }
+    });
+    document.addEventListener('click', (ev) => {
+      if (themeMenu.hidden) return;
+      if (themeMenu.contains(ev.target) || themeBtn.contains(ev.target)) return;
+      setThemeMenu(false);
     });
     // About replaces the page content while open, like v1; the link turns into "Go back".
     $('about-btn').addEventListener('click', () => {
@@ -474,13 +515,17 @@ export class View {
   }
 
   #applyTheme(mode, persist) {
+    if (!THEMES.includes(mode)) mode = 'auto';
     if (mode === 'light' || mode === 'dark') document.documentElement.setAttribute('data-theme', mode);
     else document.documentElement.removeAttribute('data-theme');
     if (persist) local.set('filesync.theme', mode);
     $('theme-label').textContent = THEME_LABEL[mode];
-    const next = THEMES[(THEMES.indexOf(mode) + 1) % THEMES.length];
-    $('theme-btn').setAttribute('aria-label', `Theme: ${THEME_LABEL[mode]}. Switch to ${THEME_LABEL[next]}`);
-    $('theme-btn').title = mode === 'auto' ? 'Theme follows your system' : `${THEME_LABEL[mode]} theme`;
+    const btn = $('theme-btn');
+    btn.setAttribute('aria-label', `Theme: ${THEME_LABEL[mode]}. Change theme`);
+    btn.title = mode === 'auto' ? 'Theme follows your system' : `${THEME_LABEL[mode]} theme`;
+    for (const opt of document.querySelectorAll('#theme-menu [data-theme-mode]')) {
+      opt.setAttribute('aria-checked', String(opt.dataset.themeMode === mode));
+    }
     this.#syncThemeAssets();
   }
 
